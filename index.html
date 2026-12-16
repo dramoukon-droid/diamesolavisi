@@ -886,14 +886,14 @@
     </div>
 
     <!-- ========================================================== -->
-    <!-- FIREBASE REAL-TIME SYNC & CRYPTOGRAPHIC SECURITY LOGIC     -->
+    <!-- FIREBASE REALTIME DATABASE LIVE SYNC & SECURITY LOGIC       -->
     <!-- ========================================================== -->
-    <script type="module">
-        import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
-        import { getAuth, signInAnonymously, signInWithCustomToken } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
-        import { getFirestore, doc, setDoc, addDoc, updateDoc, deleteDoc, onSnapshot, collection } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+    <script>
+        // --- 1. FIREBASE REALTIME DATABASE ENDPOINT ---
+        const FIREBASE_DB_URL = "https://diamesolavisi-c7799-default-rtdb.firebaseio.com";
+        const RTDB_ROOT_PATH = "/diamesolavisi_gel_live";
 
-        // --- 1. WEB CRYPTO API SHA-256 HASHING ---
+        // --- 2. WEB CRYPTO API SHA-256 HASHING ---
         async function sha256Hex(message) {
             const msgBuffer = new TextEncoder().encode(message);
             const hashBuffer = await crypto.subtle.digest('SHA-256', msgBuffer);
@@ -908,21 +908,6 @@
             teacherUserHash: "1057a9604e04b274da5a4de0c8f4b4868d9b230989f8c8c6a28221143cc5a755",
             teacherPassHash: "03ac674216f3e15c761ee1a5e255f067953623c8b388b4459e13f978d7c846f4"
         };
-
-        // --- 2. INITIALIZE FIREBASE CLOUD SYNC ---
-        const appId = typeof __app_id !== 'undefined' ? __app_id : 'gel-mediation-clean-v3';
-        let firebaseConfig = null;
-        try {
-            if (typeof __firebase_config !== 'undefined' && __firebase_config) {
-                firebaseConfig = JSON.parse(__firebase_config);
-            }
-        } catch (err) {
-            console.warn("Firebase config notice:", err);
-        }
-
-        let db = null;
-        let auth = null;
-        let fbUser = null;
 
         // --- 3. DEFAULT DATA & STATE ---
         const DEFAULT_CONFIG = {
@@ -1028,6 +1013,8 @@
         let currentMedGrade = "all";
         let uploadedFileObj = null;
         let confirmCallback = null;
+        let rtdbEventSource = null;
+        let isWritingToCloud = false;
 
         // Brute-Force Protection State
         let failedAttempts = 0;
@@ -1055,92 +1042,216 @@
             } catch (e) { /* Ignore parse error */ }
         }
 
-        // --- 4. REAL-TIME CLOUD SYNC ---
+        // --- 4. FIREBASE REALTIME DATABASE REST & SSE LIVE SYNC ---
+        function getRtdbUrl(subPath = "") {
+            const base = FIREBASE_DB_URL.replace(/\/+$/, "");
+            const cleanSub = subPath ? (subPath.startsWith("/") ? subPath : "/" + subPath) : "";
+            return `${base}${RTDB_ROOT_PATH}${cleanSub}.json`;
+        }
+
+        async function rtdbRequest(method, subPath = "", payload = null) {
+            const url = getRtdbUrl(subPath);
+            const options = { method, headers: { "Content-Type": "application/json" } };
+            if (payload !== null && payload !== undefined) {
+                options.body = JSON.stringify(payload);
+            }
+            const res = await fetch(url, options);
+            if (!res.ok) {
+                const err = new Error(`RTDB ${method} failed (${res.status})`);
+                err.status = res.status;
+                throw err;
+            }
+            return await res.json();
+        }
+
+        function hydrateStateFromCloudData(cloudData) {
+            if (!cloudData || typeof cloudData !== 'object') return false;
+
+            if (cloudData.config) {
+                configState = {
+                    settings: { ...DEFAULT_CONFIG.settings, ...(cloudData.config.settings || {}) },
+                    users: {
+                        admin: { ...DEFAULT_CONFIG.users.admin, ...(cloudData.config.users?.admin || {}) },
+                        teacher: { ...DEFAULT_CONFIG.users.teacher, ...(cloudData.config.users?.teacher || {}) }
+                    }
+                };
+            }
+
+            if (cloudData.mediators && typeof cloudData.mediators === 'object') {
+                mediatorsList = Object.entries(cloudData.mediators).map(([id, item]) => ({
+                    id,
+                    ...(item || {})
+                }));
+                mediatorsList.sort((a, b) => (a.name || '').localeCompare(b.name || '', 'el'));
+            }
+
+            if (cloudData.posts && typeof cloudData.posts === 'object') {
+                postsList = Object.entries(cloudData.posts).map(([id, item]) => ({
+                    id,
+                    ...(item || {})
+                }));
+                postsList.sort((a, b) => (b.date || '').localeCompare(a.date || ''));
+            }
+
+            saveLocalCache();
+            applySettingsToUI();
+            renderMediators();
+            renderPosts();
+            return true;
+        }
+
+        async function seedInitialCloudIfEmpty() {
+            const initialMediatorsMap = {};
+            DEFAULT_MEDIATORS.forEach(m => {
+                const { id, ...rest } = m;
+                initialMediatorsMap[id] = rest;
+            });
+
+            const initialPostsMap = {};
+            DEFAULT_POSTS.forEach(p => {
+                const { id, ...rest } = p;
+                initialPostsMap[id] = rest;
+            });
+
+            const seedPayload = {
+                config: DEFAULT_CONFIG,
+                mediators: initialMediatorsMap,
+                posts: initialPostsMap
+            };
+
+            isWritingToCloud = true;
+            try {
+                await rtdbRequest("PUT", "", seedPayload);
+                hydrateStateFromCloudData(seedPayload);
+            } finally {
+                setTimeout(() => { isWritingToCloud = false; }, 250);
+            }
+        }
+
+        async function syncFullStateToCloud() {
+            if (!FIREBASE_DB_URL) return false;
+            const mediatorsMap = {};
+            mediatorsList.forEach(m => {
+                const key = m.id || ('med-' + Math.random().toString(36).slice(2, 9));
+                const { id, ...rest } = m;
+                mediatorsMap[key] = rest;
+            });
+
+            const postsMap = {};
+            postsList.forEach(p => {
+                const key = p.id || ('post-' + Math.random().toString(36).slice(2, 9));
+                const { id, ...rest } = p;
+                postsMap[key] = rest;
+            });
+
+            isWritingToCloud = true;
+            try {
+                await rtdbRequest("PUT", "", {
+                    config: configState,
+                    mediators: mediatorsMap,
+                    posts: postsMap
+                });
+                setSyncBadge("live", "Live Sync Ενεργό");
+                return true;
+            } catch (err) {
+                console.error("RTDB sync error:", err);
+                setSyncBadge("offline", "Πρόβλημα Συγχρονισμού");
+                return false;
+            } finally {
+                setTimeout(() => { isWritingToCloud = false; }, 250);
+            }
+        }
+
+        function startRtdbLiveStream() {
+            if (typeof EventSource === 'undefined') return;
+            if (rtdbEventSource) {
+                rtdbEventSource.close();
+                rtdbEventSource = null;
+            }
+
+            try {
+                const sseUrl = `${FIREBASE_DB_URL.replace(/\/+$/, "")}${RTDB_ROOT_PATH}.json`;
+                const es = new EventSource(sseUrl);
+                rtdbEventSource = es;
+
+                es.addEventListener('put', async (event) => {
+                    if (isWritingToCloud) return;
+                    try {
+                        const parsed = JSON.parse(event.data);
+                        if (parsed && parsed.path === "/" && parsed.data === null) {
+                            await seedInitialCloudIfEmpty();
+                            return;
+                        }
+                        // Fetch fresh snapshot so nested updates stay consistent
+                        const fresh = await rtdbRequest("GET", "");
+                        if (fresh) {
+                            hydrateStateFromCloudData(fresh);
+                            setSyncBadge("live", "Live Sync Ενεργό");
+                        }
+                    } catch (e) {
+                        console.warn("SSE put handler note:", e);
+                    }
+                });
+
+                es.addEventListener('patch', async () => {
+                    if (isWritingToCloud) return;
+                    try {
+                        const fresh = await rtdbRequest("GET", "");
+                        if (fresh) {
+                            hydrateStateFromCloudData(fresh);
+                            setSyncBadge("live", "Live Sync Ενεργό");
+                        }
+                    } catch (e) {
+                        console.warn("SSE patch handler note:", e);
+                    }
+                });
+
+                es.onerror = () => {
+                    // EventSource automatically reconnects; keep UI calm
+                };
+            } catch (e) {
+                console.warn("EventSource unavailable:", e);
+            }
+        }
+
         async function initCloudSync() {
             loadLocalCache();
             applySettingsToUI();
             renderMediators();
             renderPosts();
 
-            if (!firebaseConfig) {
+            if (!FIREBASE_DB_URL) {
                 setSyncBadge("offline", "Τοπική Λειτουργία");
                 return;
             }
 
             try {
-                const app = initializeApp(firebaseConfig);
-                db = getFirestore(app);
-                auth = getAuth(app);
-
-                if (typeof __initial_auth_token !== 'undefined' && __initial_auth_token) {
-                    const cred = await signInWithCustomToken(auth, __initial_auth_token);
-                    fbUser = cred.user;
+                const existing = await rtdbRequest("GET", "");
+                if (existing && typeof existing === 'object' && (existing.config || existing.mediators || existing.posts)) {
+                    hydrateStateFromCloudData(existing);
+                    setSyncBadge("live", "Live Sync Ενεργό");
                 } else {
-                    const cred = await signInAnonymously(auth);
-                    fbUser = cred.user;
+                    try {
+                        await seedInitialCloudIfEmpty();
+                        setSyncBadge("live", "Live Sync Ενεργό");
+                    } catch (seedErr) {
+                        if (seedErr && seedErr.status === 401) {
+                            setSyncBadge("offline", "Μόνο Ανάγνωση (401 Rules)");
+                            showToast("Η βάση Firebase απαιτεί δικαίωμα εγγραφής (.write) στα Rules.", "amber");
+                        } else {
+                            throw seedErr;
+                        }
+                    }
                 }
-
-                if (!fbUser) return;
-                setSyncBadge("live", "Cloud Sync Ενεργό");
-
-                // 1) Config Listener
-                const configRef = doc(db, 'artifacts', appId, 'public', 'data', 'mediation_config', 'main');
-                onSnapshot(configRef, async (snap) => {
-                    if (snap.exists()) {
-                        const data = snap.data();
-                        configState = {
-                            settings: { ...DEFAULT_CONFIG.settings, ...(data.settings || {}) },
-                            users: {
-                                admin: { ...DEFAULT_CONFIG.users.admin, ...(data.users?.admin || {}) },
-                                teacher: { ...DEFAULT_CONFIG.users.teacher, ...(data.users?.teacher || {}) }
-                            }
-                        };
-                    } else {
-                        await setDoc(configRef, DEFAULT_CONFIG);
-                        configState = JSON.parse(JSON.stringify(DEFAULT_CONFIG));
-                    }
-                    saveLocalCache();
-                    applySettingsToUI();
-                }, (err) => {
-                    console.error("Config sync error:", err);
-                    setSyncBadge("offline", "Πρόβλημα Συγχρονισμού");
-                });
-
-                // 2) Mediator Students Collection Listener
-                const medCol = collection(db, 'artifacts', appId, 'public', 'data', 'mediation_students');
-                onSnapshot(medCol, async (snap) => {
-                    if (snap.empty) {
-                        for (const item of DEFAULT_MEDIATORS) {
-                            const { id, ...rest } = item;
-                            await addDoc(medCol, rest);
-                        }
-                        return;
-                    }
-                    mediatorsList = snap.docs.map(d => ({ id: d.id, ...d.data() }));
-                    mediatorsList.sort((a, b) => (a.name || '').localeCompare(b.name || '', 'el'));
-                    saveLocalCache();
-                    renderMediators();
-                }, (err) => console.error("Mediators sync error:", err));
-
-                // 3) Posts Collection Listener
-                const postsCol = collection(db, 'artifacts', appId, 'public', 'data', 'mediation_posts');
-                onSnapshot(postsCol, async (snap) => {
-                    if (snap.empty) {
-                        for (const item of DEFAULT_POSTS) {
-                            const { id, ...rest } = item;
-                            await addDoc(postsCol, rest);
-                        }
-                        return;
-                    }
-                    postsList = snap.docs.map(d => ({ id: d.id, ...d.data() }));
-                    postsList.sort((a, b) => (b.date || '').localeCompare(a.date || ''));
-                    saveLocalCache();
-                    renderPosts();
-                }, (err) => console.error("Posts sync error:", err));
-
+                startRtdbLiveStream();
             } catch (e) {
-                console.error("Firebase init failed:", e);
-                setSyncBadge("offline", "Τοπική Λειτουργία");
+                if (e && e.status === 401) {
+                    setSyncBadge("offline", "Κλειδωμένα Rules (401)");
+                    showToast("Ενεργοποιήστε τα .read / .write Rules στο Firebase Console.", "amber");
+                } else {
+                    console.warn("Firebase RTDB offline fallback:", e.message);
+                    setSyncBadge("offline", "Τοπική Λειτουργία");
+                }
             }
         }
 
@@ -1529,6 +1640,7 @@
             e.preventDefault();
             if (!currentUser) return;
             const editId = document.getElementById('edit-mediator-id').value;
+            const targetId = editId || ('med-' + Date.now());
             const payload = {
                 name: document.getElementById('med-name-input').value.trim(),
                 grade: document.getElementById('med-grade-input').value,
@@ -1536,23 +1648,28 @@
                 role: document.getElementById('med-role-input').value.trim()
             };
 
-            if (db && fbUser) {
-                if (editId) {
-                    await updateDoc(doc(db, 'artifacts', appId, 'public', 'data', 'mediation_students', editId), payload);
-                } else {
-                    await addDoc(collection(db, 'artifacts', appId, 'public', 'data', 'mediation_students'), payload);
-                }
+            if (editId) {
+                const idx = mediatorsList.findIndex(x => x.id === editId);
+                if (idx !== -1) mediatorsList[idx] = { id: editId, ...payload };
             } else {
-                if (editId) {
-                    const idx = mediatorsList.findIndex(x => x.id === editId);
-                    if (idx !== -1) mediatorsList[idx] = { id: editId, ...payload };
-                } else {
-                    mediatorsList.push({ id: 'med-' + Date.now(), ...payload });
-                }
-                mediatorsList.sort((a, b) => (a.name || '').localeCompare(b.name || '', 'el'));
-                saveLocalCache();
-                renderMediators();
+                mediatorsList.push({ id: targetId, ...payload });
             }
+            mediatorsList.sort((a, b) => (a.name || '').localeCompare(b.name || '', 'el'));
+            saveLocalCache();
+            renderMediators();
+
+            if (FIREBASE_DB_URL) {
+                isWritingToCloud = true;
+                try {
+                    await rtdbRequest("PUT", `/mediators/${targetId}`, payload);
+                    setSyncBadge("live", "Live Sync Ενεργό");
+                } catch (err) {
+                    console.error("Mediator save error:", err);
+                } finally {
+                    setTimeout(() => { isWritingToCloud = false; }, 250);
+                }
+            }
+
             closeMediatorModal();
             showToast("Η λίστα των παιδιών διαμεσολάβησης ενημερώθηκε!", "teal");
         };
@@ -1560,13 +1677,22 @@
         window.deleteMediatorStudent = function(id) {
             if (!currentUser) return;
             openConfirmModal("Αφαίρεση από την Ομάδα", "Θέλεις σίγουρα να αφαιρέσεις αυτό το όνομα από τη λίστα;", async () => {
-                if (db && fbUser) {
-                    await deleteDoc(doc(db, 'artifacts', appId, 'public', 'data', 'mediation_students', id));
-                } else {
-                    mediatorsList = mediatorsList.filter(x => x.id !== id);
-                    saveLocalCache();
-                    renderMediators();
+                mediatorsList = mediatorsList.filter(x => x.id !== id);
+                saveLocalCache();
+                renderMediators();
+
+                if (FIREBASE_DB_URL) {
+                    isWritingToCloud = true;
+                    try {
+                        await rtdbRequest("DELETE", `/mediators/${id}`);
+                        setSyncBadge("live", "Live Sync Ενεργό");
+                    } catch (err) {
+                        console.error("Mediator delete error:", err);
+                    } finally {
+                        setTimeout(() => { isWritingToCloud = false; }, 250);
+                    }
                 }
+
                 showToast("Το όνομα αφαιρέθηκε.", "rose");
             });
         };
@@ -1870,6 +1996,7 @@
             e.preventDefault();
             if (!currentUser) return;
             const editId = document.getElementById('edit-post-id').value;
+            const targetId = editId || ('post-' + Date.now());
             const postPayload = {
                 category: document.getElementById('post-category').value,
                 grade: document.getElementById('post-grade').value,
@@ -1883,21 +2010,26 @@
                 fileData: uploadedFileObj ? uploadedFileObj.fileData : ''
             };
 
-            if (db && fbUser) {
-                if (editId) {
-                    await updateDoc(doc(db, 'artifacts', appId, 'public', 'data', 'mediation_posts', editId), postPayload);
-                } else {
-                    await addDoc(collection(db, 'artifacts', appId, 'public', 'data', 'mediation_posts'), postPayload);
-                }
+            if (editId) {
+                const idx = postsList.findIndex(p => p.id === editId);
+                if (idx !== -1) postsList[idx] = { id: editId, ...postPayload };
             } else {
-                if (editId) {
-                    const idx = postsList.findIndex(p => p.id === editId);
-                    if (idx !== -1) postsList[idx] = { id: editId, ...postPayload };
-                } else {
-                    postsList.unshift({ id: 'local-' + Date.now(), ...postPayload });
+                postsList.unshift({ id: targetId, ...postPayload });
+            }
+            postsList.sort((a, b) => (b.date || '').localeCompare(a.date || ''));
+            saveLocalCache();
+            renderPosts();
+
+            if (FIREBASE_DB_URL) {
+                isWritingToCloud = true;
+                try {
+                    await rtdbRequest("PUT", `/posts/${targetId}`, postPayload);
+                    setSyncBadge("live", "Live Sync Ενεργό");
+                } catch (err) {
+                    console.error("Post save error:", err);
+                } finally {
+                    setTimeout(() => { isWritingToCloud = false; }, 250);
                 }
-                saveLocalCache();
-                renderPosts();
             }
 
             closePostModal();
@@ -1907,13 +2039,22 @@
         window.deletePost = function(id) {
             if (!currentUser) return;
             openConfirmModal("Διαγραφή Υλικού", "Θέλεις σίγουρα να διαγράψεις αυτή τη δημοσίευση;", async () => {
-                if (db && fbUser) {
-                    await deleteDoc(doc(db, 'artifacts', appId, 'public', 'data', 'mediation_posts', id));
-                } else {
-                    postsList = postsList.filter(p => p.id !== id);
-                    saveLocalCache();
-                    renderPosts();
+                postsList = postsList.filter(p => p.id !== id);
+                saveLocalCache();
+                renderPosts();
+
+                if (FIREBASE_DB_URL) {
+                    isWritingToCloud = true;
+                    try {
+                        await rtdbRequest("DELETE", `/posts/${id}`);
+                        setSyncBadge("live", "Live Sync Ενεργό");
+                    } catch (err) {
+                        console.error("Post delete error:", err);
+                    } finally {
+                        setTimeout(() => { isWritingToCloud = false; }, 250);
+                    }
                 }
+
                 showToast("Η δημοσίευση διαγράφηκε.", "rose");
             });
         };
@@ -2040,13 +2181,22 @@
                 }
             };
 
-            if (db && fbUser) {
-                await setDoc(doc(db, 'artifacts', appId, 'public', 'data', 'mediation_config', 'main'), updatedConfig);
-            } else {
-                configState = updatedConfig;
-                saveLocalCache();
-                applySettingsToUI();
+            configState = updatedConfig;
+            saveLocalCache();
+            applySettingsToUI();
+
+            if (FIREBASE_DB_URL) {
+                isWritingToCloud = true;
+                try {
+                    await rtdbRequest("PUT", "/config", updatedConfig);
+                    setSyncBadge("live", "Live Sync Ενεργό");
+                } catch (err) {
+                    console.error("Config save error:", err);
+                } finally {
+                    setTimeout(() => { isWritingToCloud = false; }, 250);
+                }
             }
+
             closeAdminPanel();
             showToast("Οι αλλαγές αποθηκεύτηκαν & συγχρονίστηκαν στο Cloud!", "indigo");
         };
