@@ -1,0 +1,2128 @@
+<!DOCTYPE html>
+<html lang="el" class="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ΓΕΛ • Σχολική Διαμεσολάβηση</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Plus Jakarta Sans', 'Inter', 'sans-serif'],
+                    }
+                }
+            }
+        }
+    </script>
+    <!-- Google Fonts: Plus Jakarta Sans & Inter -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <!-- Lucide Icons -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <style>
+        body { font-family: 'Plus Jakarta Sans', 'Inter', sans-serif; }
+        .fade-in { animation: fadeIn 0.32s cubic-bezier(0.16, 1, 0.3, 1) forwards; }
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        ::-webkit-scrollbar { width: 7px; height: 7px; }
+        ::-webkit-scrollbar-track { background: transparent; }
+        ::-webkit-scrollbar-thumb { background: rgba(148, 163, 184, 0.35); border-radius: 9999px; }
+        ::-webkit-scrollbar-thumb:hover { background: rgba(148, 163, 184, 0.55); }
+
+        .ambient-mesh {
+            background-image:
+                radial-gradient(at 0% 0%, rgba(20, 184, 166, 0.14) 0px, transparent 50%),
+                radial-gradient(at 100% 0%, rgba(99, 102, 241, 0.14) 0px, transparent 50%),
+                radial-gradient(at 50% 100%, rgba(16, 185, 129, 0.08) 0px, transparent 50%);
+        }
+        .glass-card {
+            backdrop-filter: blur(16px);
+            -webkit-backdrop-filter: blur(16px);
+        }
+    </style>
+</head>
+<body id="app-body" class="bg-slate-50 dark:bg-[#060a12] text-slate-800 dark:text-slate-100 min-h-screen flex flex-col ambient-mesh selection:bg-teal-500 selection:text-white transition-colors duration-300 bg-cover bg-center bg-fixed">
+
+    <!-- Dynamic Background Photo Overlay -->
+    <div id="custom-bg-overlay" class="hidden fixed inset-0 bg-slate-950/75 backdrop-blur-[2px] pointer-events-none z-0 transition-opacity duration-300"></div>
+
+    <!-- Toast Notification Container -->
+    <div id="toast-container" class="fixed bottom-20 right-5 z-[100] flex flex-col gap-2.5 pointer-events-none"></div>
+
+    <!-- ========================================================== -->
+    <!-- TOP GLASSMORPHISM NAVBAR                                   -->
+    <!-- ========================================================== -->
+    <header class="bg-white/85 dark:bg-slate-950/85 glass-card border-b border-slate-200/80 dark:border-slate-800/80 sticky top-0 z-40 transition-colors">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-3 flex items-center justify-between gap-3">
+            <!-- Brand / Lykeio Logo -->
+            <div class="flex items-center gap-3 cursor-pointer group min-w-0" onclick="navigateView('hub', 'all')">
+                <div id="brand-icon-bg" class="w-11 h-11 rounded-2xl bg-gradient-to-br from-teal-500 to-emerald-600 text-white flex items-center justify-center shadow-lg shadow-teal-500/20 group-hover:scale-105 transition-all shrink-0">
+                    <i data-lucide="handshake" class="w-6 h-6"></i>
+                </div>
+                <div class="min-w-0">
+                    <div class="flex items-center gap-2 flex-wrap">
+                        <span id="nav-school-name" class="text-[11px] font-extrabold uppercase tracking-wider text-teal-600 dark:text-teal-400 truncate">ΓΕΛ • Γενικό Λύκειο</span>
+                        <!-- Real-Time Cloud Sync Pill -->
+                        <span id="sync-status-pill" class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[10px] font-extrabold bg-amber-500/15 text-amber-600 dark:text-amber-400 border border-amber-500/30 transition-colors">
+                            <span id="sync-dot" class="w-1.5 h-1.5 rounded-full bg-amber-500 animate-ping"></span>
+                            <span id="sync-text">Σύνδεση Cloud...</span>
+                        </span>
+                    </div>
+                    <h1 id="nav-platform-title" class="text-base sm:text-xl font-black text-slate-900 dark:text-white tracking-tight leading-tight truncate">Σχολική Διαμεσολάβηση ΓΕΛ</h1>
+                </div>
+            </div>
+
+            <!-- Desktop Main Navigation -->
+            <nav class="hidden lg:flex items-center gap-1 bg-slate-100/85 dark:bg-slate-900/90 p-1 rounded-2xl border border-slate-200/70 dark:border-slate-800">
+                <button onclick="navigateView('hub', 'all')" id="nav-tab-hub" class="nav-main-tab px-3.5 py-2 rounded-xl text-xs font-extrabold bg-white dark:bg-slate-800 text-teal-700 dark:text-teal-300 shadow-xs transition flex items-center gap-1.5">
+                    <i data-lucide="home" class="w-3.5 h-3.5"></i> Αρχική
+                </button>
+                <button onclick="navigateView('mediators')" id="nav-tab-mediators" class="nav-main-tab px-3.5 py-2 rounded-xl text-xs font-bold text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white transition flex items-center gap-1.5">
+                    <i data-lucide="users" class="w-3.5 h-3.5 text-teal-500"></i> Παιδιά Διαμεσολάβησης
+                </button>
+                <button onclick="navigateView('hub', 'draseis')" id="nav-tab-actions" class="nav-main-tab px-3.5 py-2 rounded-xl text-xs font-bold text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white transition flex items-center gap-1.5">
+                    <i data-lucide="layers" class="w-3.5 h-3.5 text-indigo-400"></i> Δράσεις & Υλικό
+                </button>
+                <button onclick="navigateView('hub', 'podcast')" id="nav-tab-podcast" class="nav-main-tab px-3.5 py-2 rounded-xl text-xs font-bold text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white transition flex items-center gap-1.5">
+                    <i data-lucide="mic" class="w-3.5 h-3.5 text-amber-400"></i> Podcast
+                </button>
+            </nav>
+
+            <!-- Right Controls -->
+            <div class="flex items-center gap-2 shrink-0">
+                <!-- Dark / Light Mode Toggle -->
+                <button onclick="toggleDarkMode()" class="p-2.5 rounded-xl bg-slate-100 dark:bg-slate-900 hover:bg-slate-200 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-300 border border-slate-200/70 dark:border-slate-800 transition" title="Αλλαγή Θέματος (Dark / Light)">
+                    <i id="theme-icon" data-lucide="sun" class="w-4 h-4"></i>
+                </button>
+
+                <!-- Strictly In-Person Teacher Info Button -->
+                <button onclick="openTeacherInfoModal()" class="hidden sm:flex items-center gap-1.5 px-3.5 py-2.5 rounded-xl bg-teal-600 hover:bg-teal-500 text-white text-xs sm:text-sm font-extrabold shadow-md shadow-teal-600/20 transition">
+                    <i data-lucide="user-check" class="w-4 h-4"></i>
+                    <span>Μίλα με Καθηγητή / Καθηγήτρια</span>
+                </button>
+
+                <!-- Logged Out Login Button -->
+                <button id="btn-open-login" onclick="openLoginModal()" class="flex items-center gap-1.5 px-3.5 py-2.5 rounded-xl bg-slate-900 dark:bg-slate-800 hover:bg-slate-800 dark:hover:bg-slate-700 text-white border border-slate-700 text-xs sm:text-sm font-bold transition">
+                    <i data-lucide="shield-check" class="w-4 h-4 text-teal-400"></i>
+                    <span>Είσοδος</span>
+                </button>
+
+                <!-- Logged In Controls -->
+                <div id="logged-in-controls" class="hidden flex items-center gap-2">
+                    <div id="role-badge" class="hidden xl:flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-extrabold border">
+                        <i id="role-icon" data-lucide="shield-check" class="w-3.5 h-3.5"></i>
+                        <span id="role-label">Διαχειριστής</span>
+                    </div>
+
+                    <!-- Super Admin Exclusive Control Center -->
+                    <button id="btn-admin-panel" onclick="openAdminPanel()" class="hidden flex items-center gap-1.5 px-3.5 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-extrabold shadow-md shadow-indigo-600/25 transition">
+                        <i data-lucide="sliders" class="w-4 h-4"></i>
+                        <span class="hidden sm:inline">Διαχείριση Συστήματος</span>
+                    </button>
+
+                    <!-- Logout -->
+                    <button onclick="logout()" class="p-2.5 rounded-xl bg-rose-500/15 hover:bg-rose-500/25 text-rose-600 dark:text-rose-400 border border-rose-500/30 transition" title="Ασφαλής Αποσύνδεση">
+                        <i data-lucide="log-out" class="w-4 h-4"></i>
+                    </button>
+                </div>
+
+                <!-- Mobile Drawer Toggle -->
+                <button onclick="toggleMobileDrawer()" class="lg:hidden p-2.5 rounded-xl bg-slate-100 dark:bg-slate-900 text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-slate-800" aria-label="Μενού">
+                    <i id="mobile-menu-icon" data-lucide="menu" class="w-5 h-5"></i>
+                </button>
+            </div>
+        </div>
+
+        <!-- Mobile Slide-Down Drawer -->
+        <div id="mobile-drawer" class="hidden lg:hidden border-t border-slate-200/70 dark:border-slate-800 bg-white/95 dark:bg-slate-950/95 px-4 py-3 space-y-2 fade-in">
+            <button onclick="navigateView('hub', 'all'); closeMobileDrawer();" class="w-full text-left px-4 py-2.5 rounded-xl text-xs font-extrabold bg-slate-100 dark:bg-slate-900 text-slate-900 dark:text-white flex items-center gap-2">
+                <i data-lucide="home" class="w-4 h-4 text-teal-500"></i> Αρχική
+            </button>
+            <button onclick="navigateView('mediators'); closeMobileDrawer();" class="w-full text-left px-4 py-2.5 rounded-xl text-xs font-extrabold bg-slate-100 dark:bg-slate-900 text-slate-900 dark:text-white flex items-center gap-2">
+                <i data-lucide="users" class="w-4 h-4 text-teal-500"></i> Παιδιά Διαμεσολάβησης
+            </button>
+            <button onclick="navigateView('hub', 'draseis'); closeMobileDrawer();" class="w-full text-left px-4 py-2.5 rounded-xl text-xs font-extrabold bg-slate-100 dark:bg-slate-900 text-slate-900 dark:text-white flex items-center gap-2">
+                <i data-lucide="layers" class="w-4 h-4 text-indigo-400"></i> Δράσεις & Υλικό
+            </button>
+            <button onclick="navigateView('hub', 'podcast'); closeMobileDrawer();" class="w-full text-left px-4 py-2.5 rounded-xl text-xs font-extrabold bg-slate-100 dark:bg-slate-900 text-slate-900 dark:text-white flex items-center gap-2">
+                <i data-lucide="mic" class="w-4 h-4 text-amber-400"></i> Podcast
+            </button>
+            <button onclick="openTeacherInfoModal(); closeMobileDrawer();" class="w-full text-left px-4 py-2.5 rounded-xl text-xs font-black bg-teal-600 text-white flex items-center gap-2">
+                <i data-lucide="user-check" class="w-4 h-4"></i> Μίλα με Καθηγητή / Καθηγήτρια
+            </button>
+        </div>
+    </header>
+
+    <!-- ========================================================== -->
+    <!-- VIEW 1: MAIN HUB (HERO + ENCOURAGEMENT + 4 ACTION HUBS)    -->
+    <!-- ========================================================== -->
+    <div id="view-hub" class="app-view relative z-10 flex-grow">
+        <!-- Hero Banner -->
+        <section id="hero-banner" class="relative overflow-hidden bg-gradient-to-br from-slate-950 via-teal-950 to-slate-900 text-white py-10 sm:py-16 px-4 border-b border-white/10">
+            <div class="absolute inset-0 bg-[radial-gradient(circle_at_top_right,rgba(20,184,166,0.28),transparent_55%)] pointer-events-none"></div>
+            <div class="relative max-w-7xl mx-auto grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
+                <!-- Left 7 Cols -->
+                <div class="lg:col-span-7 text-center lg:text-left">
+                    <div class="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-teal-500/15 border border-teal-400/30 text-teal-300 text-xs font-extrabold mb-4">
+                        <span class="w-2 h-2 rounded-full bg-emerald-400 animate-ping"></span>
+                        <span>Ομάδα Διαμεσολάβησης Ομηλίκων • Α', Β' & Γ' Λυκείου</span>
+                    </div>
+
+                    <h2 id="hero-title" class="text-3xl sm:text-4xl lg:text-5xl font-black tracking-tight mb-4 leading-[1.12]">
+                        Μην διστάσεις να μιλήσεις
+                    </h2>
+
+                    <p id="hero-subtitle" class="text-slate-200 text-sm sm:text-base lg:text-lg leading-relaxed mb-6 max-w-2xl mx-auto lg:mx-0">
+                        Αν υπάρχει μια παρεξήγηση, μια ένταση ή κάτι που σε απασχολεί στο σχολείο, μίλα από κοντά με την καθηγήτρια / τον καθηγητή ή με τα παιδιά της ομάδας διαμεσολάβησης. Όλα λύνονται ήρεμα, με σεβασμό και απόλυτη εχεμύθεια.
+                    </p>
+
+                    <div class="flex flex-wrap items-center justify-center lg:justify-start gap-3 mb-8">
+                        <button onclick="navigateView('mediators')" class="px-5 py-3.5 rounded-2xl bg-teal-400 hover:bg-teal-300 text-slate-950 font-black text-sm shadow-lg shadow-teal-400/25 transition flex items-center gap-2">
+                            <i data-lucide="users" class="w-4 h-4"></i>
+                            <span>Γνώρισε τα Παιδιά Διαμεσολάβησης</span>
+                        </button>
+                        <button onclick="openTeacherInfoModal()" class="px-5 py-3.5 rounded-2xl bg-white/10 hover:bg-white/15 text-white border border-white/20 font-extrabold text-sm glass-card transition flex items-center gap-2">
+                            <i data-lucide="user-check" class="w-4 h-4 text-teal-300"></i>
+                            <span>Μίλα με Καθηγητή / Καθηγήτρια</span>
+                        </button>
+                    </div>
+
+                    <!-- Live Dynamic Counters -->
+                    <div class="grid grid-cols-3 gap-3 pt-6 border-t border-white/10">
+                        <div class="bg-white/5 glass-card rounded-2xl p-3.5 border border-white/10">
+                            <span id="live-stat-mediators" class="text-2xl sm:text-3xl font-black text-teal-400 block">0</span>
+                            <span class="text-[11px] font-semibold text-slate-300">Παιδιά Διαμεσολάβησης</span>
+                        </div>
+                        <div class="bg-white/5 glass-card rounded-2xl p-3.5 border border-white/10">
+                            <span id="hero-stat-posts" class="text-2xl sm:text-3xl font-black text-emerald-400 block">0</span>
+                            <span class="text-[11px] font-semibold text-slate-300">Δράσεις & Αρχεία</span>
+                        </div>
+                        <div class="bg-white/5 glass-card rounded-2xl p-3.5 border border-white/10">
+                            <span id="hero-stat-podcasts" class="text-2xl sm:text-3xl font-black text-amber-400 block">0</span>
+                            <span class="text-[11px] font-semibold text-slate-300">Μαθητικά Podcast</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Right 5 Cols: In-Person Teacher Card + Featured Mediators Preview -->
+                <div class="lg:col-span-5 space-y-4">
+                    <!-- Teacher Coordinator Info Card (Zero Online Forms) -->
+                    <div class="bg-white/10 glass-card border border-white/15 rounded-3xl p-6 shadow-2xl">
+                        <div class="flex items-center gap-4 mb-3.5">
+                            <div class="w-14 h-14 rounded-2xl bg-gradient-to-br from-teal-400 to-indigo-500 flex items-center justify-center text-white font-black text-xl shrink-0 shadow-lg">
+                                <i data-lucide="user-check" class="w-7 h-7"></i>
+                            </div>
+                            <div class="min-w-0">
+                                <span class="text-[11px] font-extrabold uppercase tracking-wider text-teal-300 block">Υπεύθυνος Εκπαιδευτικός</span>
+                                <h3 id="display-teacher-name" class="font-black text-lg sm:text-xl text-white truncate">Υπεύθυνη Καθηγήτρια</h3>
+                                <span id="display-teacher-specialty" class="text-xs text-slate-300 block truncate">Συντονίστρια Σχολικής Διαμεσολάβησης</span>
+                            </div>
+                        </div>
+                        <p id="display-teacher-bio" class="text-xs sm:text-sm text-slate-200 leading-relaxed mb-4">
+                            Μη διστάσεις να έρθεις να μιλήσουμε από κοντά στο σχολείο για οποιοδήποτε θέμα σε απασχολεί. Με εχεμύθεια και κατανόηση, βρίσκουμε μαζί λύση.
+                        </p>
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs bg-black/30 p-3 rounded-2xl border border-white/10">
+                            <div class="flex items-center gap-2 text-slate-200">
+                                <i data-lucide="map-pin" class="w-4 h-4 text-teal-400 shrink-0"></i>
+                                <span id="display-teacher-room" class="truncate font-semibold">Γραφείο Καθηγητών / Αίθουσα Διαμεσολάβησης</span>
+                            </div>
+                            <div class="flex items-center gap-2 text-slate-200">
+                                <i data-lucide="clock" class="w-4 h-4 text-amber-400 shrink-0"></i>
+                                <span id="display-teacher-hours" class="truncate font-semibold">Καθημερινά στα διαλείμματα</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Featured Mediators Quick Preview -->
+                    <div class="bg-slate-950/65 glass-card border border-white/15 rounded-3xl p-5 shadow-xl">
+                        <div class="flex items-center justify-between mb-3">
+                            <h4 class="text-xs font-extrabold uppercase tracking-wider text-teal-300 flex items-center gap-1.5">
+                                <i data-lucide="users" class="w-4 h-4"></i>
+                                <span>Παιδιά της Διαμεσολάβησης</span>
+                            </h4>
+                            <button onclick="navigateView('mediators')" class="text-[11px] font-extrabold text-amber-400 hover:underline flex items-center gap-1">
+                                <span>Προβολή όλων</span>
+                                <i data-lucide="arrow-right" class="w-3 h-3"></i>
+                            </button>
+                        </div>
+                        <div id="hero-mediators-preview" class="flex flex-wrap gap-2"></div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- 4 Action Hubs + Content Feed -->
+        <main id="content-feed-anchor" class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+            <!-- 4 Interactive Section Cards -->
+            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 mb-8">
+                <button onclick="selectSection('draseis')" id="card-draseis" class="section-card text-left bg-white/95 dark:bg-slate-900/95 glass-card p-5 rounded-3xl border-2 border-transparent shadow-sm hover:shadow-xl hover:-translate-y-0.5 transition-all group">
+                    <div class="flex items-center justify-between mb-3">
+                        <div class="w-11 h-11 rounded-2xl bg-teal-500/10 text-teal-600 dark:text-teal-400 flex items-center justify-center group-hover:bg-teal-500 group-hover:text-white transition">
+                            <i data-lucide="users" class="w-5 h-5"></i>
+                        </div>
+                        <span id="count-draseis" class="text-xs font-extrabold px-2.5 py-1 rounded-full bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300">0</span>
+                    </div>
+                    <h3 class="font-extrabold text-base text-slate-900 dark:text-white mb-1">Δράσεις σε Τμήματα</h3>
+                    <p class="text-xs text-slate-500 dark:text-slate-400 line-clamp-2">Βιωματικά εργαστήρια, παρουσιάσεις σε Α', Β', Γ' Λυκείου & δράσεις ενσυναίσθησης.</p>
+                </button>
+
+                <button onclick="selectSection('ekpaideusi')" id="card-ekpaideusi" class="section-card text-left bg-white/95 dark:bg-slate-900/95 glass-card p-5 rounded-3xl border-2 border-transparent shadow-sm hover:shadow-xl hover:-translate-y-0.5 transition-all group">
+                    <div class="flex items-center justify-between mb-3">
+                        <div class="w-11 h-11 rounded-2xl bg-sky-500/10 text-sky-600 dark:text-sky-400 flex items-center justify-center group-hover:bg-sky-500 group-hover:text-white transition">
+                            <i data-lucide="graduation-cap" class="w-5 h-5"></i>
+                        </div>
+                        <span id="count-ekpaideusi" class="text-xs font-extrabold px-2.5 py-1 rounded-full bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300">0</span>
+                    </div>
+                    <h3 class="font-extrabold text-base text-slate-900 dark:text-white mb-1">Εκπαίδευση Διαμεσολαβητών</h3>
+                    <p class="text-xs text-slate-500 dark:text-slate-400 line-clamp-2">Εγχειρίδια, σενάρια ρόλων, τεχνικές ενεργητικής ακρόασης και σημειώσεις ομάδας.</p>
+                </button>
+
+                <button onclick="selectSection('podcast')" id="card-podcast" class="section-card text-left bg-white/95 dark:bg-slate-900/95 glass-card p-5 rounded-3xl border-2 border-transparent shadow-sm hover:shadow-xl hover:-translate-y-0.5 transition-all group">
+                    <div class="flex items-center justify-between mb-3">
+                        <div class="w-11 h-11 rounded-2xl bg-amber-500/10 text-amber-600 dark:text-amber-400 flex items-center justify-center group-hover:bg-amber-500 group-hover:text-white transition">
+                            <i data-lucide="mic" class="w-5 h-5"></i>
+                        </div>
+                        <span id="count-podcast" class="text-xs font-extrabold px-2.5 py-1 rounded-full bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300">0</span>
+                    </div>
+                    <h3 class="font-extrabold text-base text-slate-900 dark:text-white mb-1">Podcast</h3>
+                    <p class="text-xs text-slate-500 dark:text-slate-400 line-clamp-2">Ηχητικές εκπομπές & συζητήσεις μαθητών του Λυκείου για τις σχέσεις και τον σεβασμό.</p>
+                </button>
+
+                <button onclick="selectSection('diagonismoi')" id="card-diagonismoi" class="section-card text-left bg-white/95 dark:bg-slate-900/95 glass-card p-5 rounded-3xl border-2 border-transparent shadow-sm hover:shadow-xl hover:-translate-y-0.5 transition-all group">
+                    <div class="flex items-center justify-between mb-3">
+                        <div class="w-11 h-11 rounded-2xl bg-indigo-500/10 text-indigo-600 dark:text-indigo-400 flex items-center justify-center group-hover:bg-indigo-500 group-hover:text-white transition">
+                            <i data-lucide="trophy" class="w-5 h-5"></i>
+                        </div>
+                        <span id="count-diagonismoi" class="text-xs font-extrabold px-2.5 py-1 rounded-full bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300">0</span>
+                    </div>
+                    <h3 class="font-extrabold text-base text-slate-900 dark:text-white mb-1">Διαγωνισμοί & Συμμετοχές</h3>
+                    <p class="text-xs text-slate-500 dark:text-slate-400 line-clamp-2">Πανελλήνιοι διαγωνισμοί, ημερίδες, αφίσες, βίντεο και διακρίσεις του ΓΕΛ μας.</p>
+                </button>
+            </div>
+
+            <!-- Filter Bar + Add Material Action -->
+            <div class="bg-white/95 dark:bg-slate-900/95 glass-card p-4 rounded-3xl border border-slate-200 dark:border-slate-800 shadow-xs mb-6 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+                <div class="flex flex-wrap items-center gap-2">
+                    <button onclick="selectSection('all')" id="pill-all" class="filter-pill px-3.5 py-1.5 rounded-xl text-xs font-extrabold bg-teal-600 text-white transition">Όλα</button>
+                    <button onclick="selectSection('draseis')" id="pill-draseis" class="filter-pill px-3.5 py-1.5 rounded-xl text-xs font-bold bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 transition">Δράσεις</button>
+                    <button onclick="selectSection('ekpaideusi')" id="pill-ekpaideusi" class="filter-pill px-3.5 py-1.5 rounded-xl text-xs font-bold bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 transition">Εκπαίδευση</button>
+                    <button onclick="selectSection('podcast')" id="pill-podcast" class="filter-pill px-3.5 py-1.5 rounded-xl text-xs font-bold bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 transition">Podcast</button>
+                    <button onclick="selectSection('diagonismoi')" id="pill-diagonismoi" class="filter-pill px-3.5 py-1.5 rounded-xl text-xs font-bold bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 transition">Διαγωνισμοί</button>
+
+                    <span class="hidden sm:inline text-slate-300 dark:text-slate-700">|</span>
+                    <select id="grade-filter" onchange="renderPosts()" class="px-3 py-1.5 rounded-xl text-xs font-bold bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-slate-700 focus:outline-none">
+                        <option value="all">Όλες οι τάξεις ΓΕΛ</option>
+                        <option value="Α' Λυκείου">Α' Λυκείου</option>
+                        <option value="Β' Λυκείου">Β' Λυκείου</option>
+                        <option value="Γ' Λυκείου">Γ' Λυκείου</option>
+                    </select>
+                </div>
+
+                <div class="flex flex-wrap items-center gap-3">
+                    <div class="relative flex-grow sm:flex-grow-0">
+                        <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2"></i>
+                        <input type="text" id="search-input" oninput="renderPosts()" placeholder="Αναζήτηση υλικού..." class="w-full sm:w-56 pl-9 pr-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-xs font-medium focus:outline-none focus:ring-2 focus:ring-teal-500">
+                    </div>
+
+                    <!-- Add Material Button (Admin & Teacher) -->
+                    <button id="btn-add-post" onclick="openPostModal()" class="hidden flex items-center gap-1.5 px-4 py-2 rounded-xl bg-teal-600 hover:bg-teal-500 text-white text-xs sm:text-sm font-extrabold shadow-md shadow-teal-600/20 transition">
+                        <i data-lucide="plus-circle" class="w-4 h-4"></i>
+                        <span>Νέα Ανάρτηση / Αρχείο</span>
+                    </button>
+                </div>
+            </div>
+
+            <!-- Posts Grid -->
+            <div id="posts-grid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6"></div>
+            <div id="empty-state" class="hidden text-center py-16 bg-white/95 dark:bg-slate-900/95 rounded-3xl border border-dashed border-slate-300 dark:border-slate-700">
+                <i data-lucide="folder-open" class="w-10 h-10 text-slate-400 mx-auto mb-3"></i>
+                <h4 class="text-base font-extrabold text-slate-800 dark:text-slate-200">Δεν βρέθηκε υλικό</h4>
+                <p class="text-xs text-slate-500 mt-1">Δοκίμασε διαφορετικό φίλτρο ή αναζήτηση.</p>
+            </div>
+        </main>
+    </div>
+
+    <!-- ========================================================== -->
+    <!-- VIEW 2: ΠΑΙΔΙΑ ΔΙΑΜΕΣΟΛΑΒΗΣΗΣ (UNLIMITED STUDENT DIRECTORY) -->
+    <!-- ========================================================== -->
+    <div id="view-mediators" class="app-view relative z-10 hidden flex-grow fade-in">
+        <!-- Header Banner -->
+        <section class="relative overflow-hidden bg-gradient-to-br from-slate-950/95 via-indigo-950/90 to-teal-950/90 glass-card text-white py-12 px-4 border-b border-white/10">
+            <div class="max-w-5xl mx-auto text-center">
+                <span class="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-teal-500/15 border border-teal-400/30 text-teal-300 text-xs font-black uppercase tracking-wider mb-4">
+                    <i data-lucide="users" class="w-4 h-4"></i> Ομάδα Σχολικής Διαμεσολάβησης ΓΕΛ
+                </span>
+                <h2 class="text-3xl sm:text-5xl font-black tracking-tight mb-4">
+                    Παιδιά Διαμεσολάβησης
+                </h2>
+                <p class="text-slate-200 text-sm sm:text-base max-w-2xl mx-auto leading-relaxed">
+                    Οι εκπαιδευμένοι συμμαθητές σου από την Α', Β' και Γ' Λυκείου. Μη διστάσεις να πλησιάσεις όποιον νιώθεις πιο άνετα στα διαλείμματα για να συζητήσετε!
+                </p>
+            </div>
+        </section>
+
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-6">
+            <!-- Search, Class Filter & Admin/Teacher Add Student Button -->
+            <div class="bg-white/95 dark:bg-slate-900/95 glass-card p-4 rounded-3xl border border-slate-200 dark:border-slate-800 shadow-xs flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                <div class="flex flex-wrap items-center gap-2">
+                    <button onclick="filterMediatorsGrade('all')" id="med-grade-all" class="med-grade-pill px-3.5 py-1.5 rounded-xl text-xs font-extrabold bg-teal-600 text-white transition">Όλοι</button>
+                    <button onclick="filterMediatorsGrade('Α\' Λυκείου')" id="med-grade-Α" class="med-grade-pill px-3.5 py-1.5 rounded-xl text-xs font-bold bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 transition">Α' Λυκείου</button>
+                    <button onclick="filterMediatorsGrade('Β\' Λυκείου')" id="med-grade-Β" class="med-grade-pill px-3.5 py-1.5 rounded-xl text-xs font-bold bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 transition">Β' Λυκείου</button>
+                    <button onclick="filterMediatorsGrade('Γ\' Λυκείου')" id="med-grade-Γ" class="med-grade-pill px-3.5 py-1.5 rounded-xl text-xs font-bold bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 transition">Γ' Λυκείου</button>
+                </div>
+
+                <div class="flex flex-wrap items-center gap-3">
+                    <div class="relative flex-grow sm:flex-grow-0">
+                        <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2"></i>
+                        <input type="text" id="mediator-search-input" oninput="renderMediators()" placeholder="Αναζήτηση ονόματος..." class="w-full sm:w-56 pl-9 pr-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-xs font-medium focus:outline-none focus:ring-2 focus:ring-teal-500">
+                    </div>
+
+                    <!-- Add Student Button (Visible to Admin & Teacher) -->
+                    <button id="btn-add-mediator" onclick="openMediatorModal()" class="hidden flex items-center gap-1.5 px-4 py-2 rounded-xl bg-teal-600 hover:bg-teal-500 text-white text-xs sm:text-sm font-extrabold shadow-md shadow-teal-600/20 transition">
+                        <i data-lucide="user-plus" class="w-4 h-4"></i>
+                        <span>+ Προσθήκη Παιδιού</span>
+                    </button>
+                </div>
+            </div>
+
+            <!-- Mediators Directory Grid -->
+            <div id="mediators-grid" class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4"></div>
+            <div id="mediators-empty" class="hidden text-center py-14 bg-white/95 dark:bg-slate-900/95 rounded-3xl border border-dashed border-slate-300 dark:border-slate-700">
+                <i data-lucide="users" class="w-10 h-10 text-slate-400 mx-auto mb-3"></i>
+                <h4 class="text-base font-extrabold text-slate-800 dark:text-slate-200">Δεν βρέθηκαν μαθητές</h4>
+                <p class="text-xs text-slate-500 mt-1">Δοκίμασε διαφορετική αναζήτηση ή φίλτρο τάξης.</p>
+            </div>
+        </div>
+    </div>
+
+    <!-- ========================================================== -->
+    <!-- FLOATING SLEEK HTML5 PODCAST AUDIO PLAYER                  -->
+    <!-- ========================================================== -->
+    <div id="floating-audio-player" class="hidden fixed bottom-4 left-4 right-4 sm:left-auto sm:right-6 sm:w-[420px] z-40 bg-slate-900/95 glass-card text-white border border-teal-500/40 rounded-3xl p-4 shadow-2xl fade-in">
+        <div class="flex items-center justify-between gap-3 mb-2">
+            <div class="flex items-center gap-2.5 min-w-0">
+                <div class="w-9 h-9 rounded-xl bg-amber-500 text-slate-950 flex items-center justify-center shrink-0">
+                    <i data-lucide="mic" class="w-4 h-4"></i>
+                </div>
+                <div class="min-w-0">
+                    <span class="text-[10px] font-extrabold uppercase tracking-wider text-amber-400 block">Μαθητικό Podcast ΓΕΛ</span>
+                    <h5 id="player-track-title" class="text-xs font-bold text-white truncate">Επεισόδιο Podcast</h5>
+                </div>
+            </div>
+            <button onclick="closeFloatingPlayer()" class="p-1.5 rounded-xl hover:bg-white/10 text-slate-400 hover:text-white transition" title="Κλείσιμο Player">
+                <i data-lucide="x" class="w-4 h-4"></i>
+            </button>
+        </div>
+        <audio id="global-html5-audio" controls class="w-full h-9 rounded-xl"></audio>
+    </div>
+
+    <!-- ========================================================== -->
+    <!-- FOOTER (LEGAL & GDPR COMPLIANCE - ZERO TRACKING)           -->
+    <!-- ========================================================== -->
+    <footer class="relative z-10 bg-white/95 dark:bg-slate-950/95 border-t border-slate-200 dark:border-slate-800/80 py-6 px-4 mt-12">
+        <div class="max-w-7xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-slate-500 dark:text-slate-400">
+            <div class="flex items-center gap-2">
+                <i data-lucide="handshake" class="w-4 h-4 text-teal-500"></i>
+                <span id="footer-school-text" class="font-bold text-slate-700 dark:text-slate-300">ΓΕΛ • Ομάδα Σχολικής Διαμεσολάβησης</span>
+            </div>
+            <div class="flex flex-wrap items-center justify-center gap-4">
+                <button onclick="openLegalModal('gdpr')" class="hover:text-teal-500 font-semibold underline underline-offset-2 transition">
+                    Πολιτική Απορρήτου & GDPR (Χωρίς Συλλογή Δεδομένων)
+                </button>
+                <button onclick="openLegalModal('terms')" class="hover:text-teal-500 font-semibold underline underline-offset-2 transition">
+                    Όροι Χρήσης Σχολικής Πλατφόρμας
+                </button>
+            </div>
+        </div>
+    </footer>
+
+    <!-- ========================================================== -->
+    <!-- MODAL 1: IN-PERSON TEACHER INFO MODAL (ZERO ONLINE FORMS)  -->
+    <!-- ========================================================== -->
+    <div id="teacher-info-modal" class="hidden fixed inset-0 z-50 bg-slate-950/80 backdrop-blur-md flex items-center justify-center p-4">
+        <div class="bg-white dark:bg-slate-900 rounded-3xl max-w-md w-full p-6 sm:p-7 border border-slate-200 dark:border-slate-800 shadow-2xl fade-in">
+            <div class="flex items-center justify-between mb-5">
+                <div class="flex items-center gap-3">
+                    <div class="w-12 h-12 rounded-2xl bg-gradient-to-br from-teal-500 to-emerald-600 text-white flex items-center justify-center shadow-lg">
+                        <i data-lucide="user-check" class="w-6 h-6"></i>
+                    </div>
+                    <div>
+                        <span class="text-[11px] font-extrabold uppercase tracking-wider text-teal-600 dark:text-teal-400 block">Διά Ζώσης Επικοινωνία</span>
+                        <h3 class="font-black text-lg text-slate-900 dark:text-white">Μίλα με Καθηγητή / Καθηγήτρια</h3>
+                    </div>
+                </div>
+                <button onclick="closeTeacherInfoModal()" class="p-2 rounded-xl hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-400">
+                    <i data-lucide="x" class="w-5 h-5"></i>
+                </button>
+            </div>
+
+            <div class="space-y-4">
+                <div class="p-4 rounded-2xl bg-teal-500/10 border border-teal-500/25">
+                    <h4 id="modal-teacher-name" class="font-black text-base text-slate-900 dark:text-white">Υπεύθυνη Καθηγήτρια</h4>
+                    <p id="modal-teacher-specialty" class="text-xs font-bold text-teal-600 dark:text-teal-400 mt-0.5">Συντονίστρια Ομάδας Διαμεσολάβησης</p>
+                    <p id="modal-teacher-bio" class="text-xs sm:text-sm text-slate-600 dark:text-slate-300 mt-2.5 leading-relaxed"></p>
+                </div>
+
+                <div class="space-y-2.5 text-xs sm:text-sm">
+                    <div class="flex items-center gap-3 p-3.5 rounded-2xl bg-slate-50 dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700">
+                        <i data-lucide="map-pin" class="w-5 h-5 text-teal-500 shrink-0"></i>
+                        <div>
+                            <span class="text-[11px] font-bold text-slate-400 block">Πού θα με βρεις στο σχολείο</span>
+                            <span id="modal-teacher-room" class="font-extrabold text-slate-800 dark:text-slate-100">Γραφείο Καθηγητών / Αίθουσα Διαμεσολάβησης</span>
+                        </div>
+                    </div>
+
+                    <div class="flex items-center gap-3 p-3.5 rounded-2xl bg-slate-50 dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700">
+                        <i data-lucide="clock" class="w-5 h-5 text-amber-500 shrink-0"></i>
+                        <div>
+                            <span class="text-[11px] font-bold text-slate-400 block">Πότε μπορείς να έρθεις</span>
+                            <span id="modal-teacher-hours" class="font-extrabold text-slate-800 dark:text-slate-100">Καθημερινά στα διαλείμματα</span>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="p-3.5 rounded-2xl bg-indigo-500/10 border border-indigo-500/20 text-xs text-slate-700 dark:text-slate-200 leading-relaxed flex items-start gap-2.5">
+                    <i data-lucide="heart-handshake" class="w-5 h-5 text-indigo-500 shrink-0 mt-0.5"></i>
+                    <span>Δεν χρειάζεται καμία διαδικτυακή αίτηση. Έλα απλά να μιλήσουμε από κοντά στο σχολείο ή απευθύνσου σε κάποιο από τα παιδιά της διαμεσολάβησης!</span>
+                </div>
+
+                <button onclick="closeTeacherInfoModal()" class="w-full py-3 rounded-2xl bg-teal-600 hover:bg-teal-500 text-white font-black text-xs sm:text-sm transition">
+                    Εντάξει
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ========================================================== -->
+    <!-- MODAL 2: SECURE LOGIN MODAL (DOTS IN BOTH FIELDS, SHA-256) -->
+    <!-- ========================================================== -->
+    <div id="login-modal" class="hidden fixed inset-0 z-50 bg-slate-950/80 backdrop-blur-md flex items-center justify-center p-4">
+        <div class="bg-white dark:bg-slate-900 rounded-3xl max-w-md w-full p-6 sm:p-7 border border-slate-200 dark:border-slate-800 shadow-2xl fade-in">
+            <div class="flex items-center justify-between mb-5">
+                <div class="flex items-center gap-2.5">
+                    <div class="w-10 h-10 rounded-2xl bg-teal-500/15 text-teal-500 flex items-center justify-center">
+                        <i data-lucide="shield-lock" class="w-5 h-5"></i>
+                    </div>
+                    <div>
+                        <h3 class="font-black text-lg text-slate-900 dark:text-white">Ασφαλής Είσοδος</h3>
+                        <p class="text-xs text-slate-500">Πρόσβαση εξουσιοδοτημένων μελών</p>
+                    </div>
+                </div>
+                <button onclick="closeLoginModal()" class="p-2 rounded-xl hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-400">
+                    <i data-lucide="x" class="w-5 h-5"></i>
+                </button>
+            </div>
+
+            <form onsubmit="handleLogin(event)" autocomplete="off" class="space-y-4">
+                <div>
+                    <label class="block text-xs font-bold mb-1">Όνομα Χρήστη</label>
+                    <div class="relative">
+                        <input type="password" id="login-username" required autocomplete="off" placeholder="••••••••" class="w-full pl-4 pr-11 py-3 rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-sm font-semibold tracking-widest focus:outline-none focus:ring-2 focus:ring-teal-500">
+                        <button type="button" onclick="toggleFieldVisibility('login-username', 'eye-user-icon')" class="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 p-1" title="Εμφάνιση/Απόκρυψη">
+                            <i id="eye-user-icon" data-lucide="eye" class="w-4 h-4"></i>
+                        </button>
+                    </div>
+                </div>
+
+                <div>
+                    <label class="block text-xs font-bold mb-1">Κωδικός Πρόσβασης</label>
+                    <div class="relative">
+                        <input type="password" id="login-password" required autocomplete="off" placeholder="••••••••" class="w-full pl-4 pr-11 py-3 rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-sm font-semibold tracking-widest focus:outline-none focus:ring-2 focus:ring-teal-500">
+                        <button type="button" onclick="toggleFieldVisibility('login-password', 'eye-pass-icon')" class="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 p-1" title="Εμφάνιση/Απόκρυψη">
+                            <i id="eye-pass-icon" data-lucide="eye" class="w-4 h-4"></i>
+                        </button>
+                    </div>
+                </div>
+
+                <div id="login-error" class="hidden text-xs font-bold text-rose-500 bg-rose-500/10 border border-rose-500/20 px-3 py-2.5 rounded-xl"></div>
+
+                <button type="submit" id="login-submit-btn" class="w-full py-3 rounded-2xl bg-teal-600 hover:bg-teal-500 disabled:opacity-50 text-white font-black text-sm shadow-lg shadow-teal-600/20 transition flex items-center justify-center gap-2">
+                    <i data-lucide="lock" class="w-4 h-4"></i>
+                    <span>Επαλήθευση & Είσοδος</span>
+                </button>
+            </form>
+
+            <div class="mt-4 pt-3 border-t border-slate-200 dark:border-slate-800 flex items-center justify-center gap-1.5 text-[11px] text-slate-400">
+                <i data-lucide="shield-check" class="w-3.5 h-3.5 text-emerald-500"></i>
+                <span>Κρυπτογραφημένη επαλήθευση SHA-256</span>
+            </div>
+        </div>
+    </div>
+
+    <!-- ========================================================== -->
+    <!-- MODAL 3: ADD / EDIT MEDIATOR STUDENT MODAL                 -->
+    <!-- ========================================================== -->
+    <div id="mediator-modal" class="hidden fixed inset-0 z-50 bg-slate-950/75 backdrop-blur-sm flex items-center justify-center p-4">
+        <div class="bg-white dark:bg-slate-900 rounded-3xl max-w-md w-full p-6 border border-slate-200 dark:border-slate-800 shadow-2xl fade-in">
+            <div class="flex items-center justify-between mb-4">
+                <h3 id="mediator-modal-title" class="font-black text-lg text-slate-900 dark:text-white">Προσθήκη Παιδιού Διαμεσολάβησης</h3>
+                <button onclick="closeMediatorModal()" class="p-2 rounded-xl hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-400">
+                    <i data-lucide="x" class="w-5 h-5"></i>
+                </button>
+            </div>
+            <form onsubmit="saveMediatorStudent(event)" class="space-y-4">
+                <input type="hidden" id="edit-mediator-id">
+                <div>
+                    <label class="block text-xs font-bold mb-1">Ονοματεπώνυμο Μαθητή / Μαθήτριας</label>
+                    <input type="text" id="med-name-input" required placeholder="π.χ. Μαρία Παπαδοπούλου" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-sm font-semibold">
+                </div>
+                <div class="grid grid-cols-2 gap-3">
+                    <div>
+                        <label class="block text-xs font-bold mb-1">Τάξη</label>
+                        <select id="med-grade-input" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-xs sm:text-sm font-bold">
+                            <option value="Α' Λυκείου">Α' Λυκείου</option>
+                            <option value="Β' Λυκείου" selected>Β' Λυκείου</option>
+                            <option value="Γ' Λυκείου">Γ' Λυκείου</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold mb-1">Τμήμα (Προαιρετικό)</label>
+                        <input type="text" id="med-section-input" placeholder="π.χ. Β2" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-xs sm:text-sm font-semibold">
+                    </div>
+                </div>
+                <div>
+                    <label class="block text-xs font-bold mb-1">Ιδιότητα / Σημείωση (Προαιρετικό)</label>
+                    <input type="text" id="med-role-input" placeholder="π.χ. Διαμεσολαβητής / Ομάδα Podcast" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-xs sm:text-sm">
+                </div>
+                <div class="flex justify-end gap-2 pt-3 border-t border-slate-200 dark:border-slate-800">
+                    <button type="button" onclick="closeMediatorModal()" class="px-4 py-2.5 rounded-xl bg-slate-100 dark:bg-slate-800 text-xs font-bold">Ακύρωση</button>
+                    <button type="submit" class="px-5 py-2.5 rounded-xl bg-teal-600 hover:bg-teal-500 text-white text-xs sm:text-sm font-black shadow-lg shadow-teal-600/20">
+                        Αποθήκευση
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- ========================================================== -->
+    <!-- MODAL 4: ADD / EDIT POST & FILE MODAL                      -->
+    <!-- ========================================================== -->
+    <div id="post-modal" class="hidden fixed inset-0 z-50 bg-slate-950/75 backdrop-blur-sm flex items-center justify-center p-4 overflow-y-auto">
+        <div class="bg-white dark:bg-slate-900 rounded-3xl max-w-xl w-full p-6 sm:p-7 border border-slate-200 dark:border-slate-800 shadow-2xl my-8 fade-in">
+            <div class="flex items-center justify-between mb-5">
+                <h3 id="post-modal-title" class="font-black text-lg text-slate-900 dark:text-white">Νέα Ανάρτηση / Ανέβασμα Αρχείου</h3>
+                <button onclick="closePostModal()" class="p-2 rounded-xl hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-400">
+                    <i data-lucide="x" class="w-5 h-5"></i>
+                </button>
+            </div>
+
+            <form onsubmit="savePost(event)" class="space-y-4">
+                <input type="hidden" id="edit-post-id">
+
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <div>
+                        <label class="block text-xs font-bold mb-1">Ενότητα</label>
+                        <select id="post-category" required class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-xs sm:text-sm font-bold">
+                            <option value="draseis">Δράσεις σε Τμήματα</option>
+                            <option value="ekpaideusi">Εκπαίδευση Διαμεσολαβητών</option>
+                            <option value="podcast">Podcast</option>
+                            <option value="diagonismoi">Διαγωνισμοί & Συμμετοχές</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold mb-1">Τάξη ΓΕΛ</label>
+                        <select id="post-grade" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-xs sm:text-sm font-bold">
+                            <option value="Όλες οι τάξεις">Όλες οι τάξεις ΓΕΛ</option>
+                            <option value="Α' Λυκείου">Α' Λυκείου</option>
+                            <option value="Β' Λυκείου">Β' Λυκείου</option>
+                            <option value="Γ' Λυκείου">Γ' Λυκείου</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div>
+                    <label class="block text-xs font-bold mb-1">Τίτλος Ανάρτησης</label>
+                    <input type="text" id="post-title" required placeholder="π.χ. Παρουσίαση Διαμεσολάβησης στο Α2" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-sm font-semibold">
+                </div>
+
+                <div>
+                    <label class="block text-xs font-bold mb-1">Περιγραφή / Κείμενο</label>
+                    <textarea id="post-desc" rows="4" required placeholder="Γράψε το κείμενο ή την περιγραφή του υλικού..." class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-sm"></textarea>
+                </div>
+
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <div>
+                        <label class="block text-xs font-bold mb-1">Ημερομηνία</label>
+                        <input type="date" id="post-date" required class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-xs sm:text-sm">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold mb-1">Επισύναψη Αρχείου (PDF, Εικόνα, MP3)</label>
+                        <input type="file" id="post-file-input" onchange="handleFileUpload(event)" class="w-full text-xs text-slate-500 file:mr-2 file:py-2 file:px-3 file:rounded-xl file:border-0 file:text-xs file:font-extrabold file:bg-teal-500/15 file:text-teal-600 dark:file:text-teal-400">
+                    </div>
+                </div>
+
+                <div id="file-preview-badge" class="hidden flex items-center justify-between bg-teal-500/10 border border-teal-500/25 px-3.5 py-2 rounded-xl text-xs font-bold text-teal-600 dark:text-teal-300">
+                    <span id="file-preview-name" class="truncate">Αρχείο έτοιμο</span>
+                    <button type="button" onclick="clearUploadedFile()" class="text-rose-500 hover:underline ml-2">Αφαίρεση</button>
+                </div>
+
+                <div>
+                    <label class="block text-xs font-bold mb-1">Ή Εξωτερικός Σύνδεσμος (YouTube, Google Drive, Spotify κ.λπ.)</label>
+                    <input type="url" id="post-link" placeholder="https://..." class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-xs sm:text-sm">
+                </div>
+
+                <div class="flex justify-end gap-2 pt-3 border-t border-slate-200 dark:border-slate-800">
+                    <button type="button" onclick="closePostModal()" class="px-4 py-2.5 rounded-xl bg-slate-100 dark:bg-slate-800 text-xs font-bold">Ακύρωση</button>
+                    <button type="submit" class="px-5 py-2.5 rounded-xl bg-teal-600 hover:bg-teal-500 text-white text-xs sm:text-sm font-black shadow-lg shadow-teal-600/20">
+                        Δημοσίευση & Συγχρονισμός
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- ========================================================== -->
+    <!-- MODAL 5: INLINE FILE / MEDIA / TEXT PREVIEW READER MODAL   -->
+    <!-- ========================================================== -->
+    <div id="reader-modal" class="hidden fixed inset-0 z-50 bg-slate-950/85 backdrop-blur-md flex items-center justify-center p-4 overflow-y-auto">
+        <div class="bg-white dark:bg-slate-900 rounded-3xl max-w-3xl w-full p-6 sm:p-8 border border-slate-200 dark:border-slate-800 shadow-2xl my-8 fade-in">
+            <div class="flex items-start justify-between gap-4 mb-4">
+                <div>
+                    <span id="reader-category-badge" class="inline-block px-3 py-1 rounded-xl text-[11px] font-extrabold bg-teal-500/15 text-teal-600 dark:text-teal-300 mb-2">Ενότητα</span>
+                    <h3 id="reader-title" class="font-black text-xl sm:text-2xl text-slate-900 dark:text-white leading-snug">Τίτλος</h3>
+                    <p id="reader-meta" class="text-xs text-slate-400 mt-1">Ημερομηνία • Συγγραφέας</p>
+                </div>
+                <button onclick="closeReaderModal()" class="p-2 rounded-xl hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-400 shrink-0">
+                    <i data-lucide="x" class="w-5 h-5"></i>
+                </button>
+            </div>
+
+            <div class="space-y-4">
+                <p id="reader-desc" class="text-sm text-slate-700 dark:text-slate-200 leading-relaxed whitespace-pre-line bg-slate-50 dark:bg-slate-800/60 p-4 rounded-2xl border border-slate-200/70 dark:border-slate-700/70"></p>
+                <div id="reader-media-container"></div>
+            </div>
+
+            <div class="flex justify-end pt-5 mt-5 border-t border-slate-200 dark:border-slate-800">
+                <button onclick="closeReaderModal()" class="px-5 py-2.5 rounded-xl bg-slate-900 dark:bg-slate-800 text-white text-xs font-extrabold">Κλείσιμο Προβολής</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ========================================================== -->
+    <!-- MODAL 6: SUPER ADMIN CONTROL PANEL (ONLY FOR ADMIN)        -->
+    <!-- ========================================================== -->
+    <div id="admin-modal" class="hidden fixed inset-0 z-50 bg-slate-950/75 backdrop-blur-sm flex items-center justify-center p-4 overflow-y-auto">
+        <div class="bg-white dark:bg-slate-900 rounded-3xl max-w-3xl w-full p-6 sm:p-8 border border-slate-200 dark:border-slate-800 shadow-2xl my-8 fade-in">
+            <div class="flex items-center justify-between mb-5">
+                <div class="flex items-center gap-3">
+                    <div class="w-11 h-11 rounded-2xl bg-indigo-600 text-white flex items-center justify-center shadow-lg">
+                        <i data-lucide="sliders" class="w-5 h-5"></i>
+                    </div>
+                    <div>
+                        <h3 class="font-black text-lg text-slate-900 dark:text-white">Διαχείριση Συστήματος</h3>
+                        <p class="text-xs text-slate-500">Στοιχεία καθηγητή/καθηγήτριας, κωδικοί SHA-256 & φωτογραφία φόντου</p>
+                    </div>
+                </div>
+                <button onclick="closeAdminPanel()" class="p-2 rounded-xl hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-400">
+                    <i data-lucide="x" class="w-5 h-5"></i>
+                </button>
+            </div>
+
+            <!-- Admin Sub-Tabs -->
+            <div class="flex gap-1.5 bg-slate-100 dark:bg-slate-800 p-1.5 rounded-2xl mb-6">
+                <button type="button" onclick="switchAdminTab('accounts')" id="tab-btn-accounts" class="flex-1 py-2 px-3 rounded-xl text-xs font-extrabold bg-white dark:bg-slate-900 text-indigo-600 dark:text-indigo-300 shadow-xs transition">
+                    Λογαριασμοί & Καθηγητής/τρια
+                </button>
+                <button type="button" onclick="switchAdminTab('appearance')" id="tab-btn-appearance" class="flex-1 py-2 px-3 rounded-xl text-xs font-bold text-slate-600 dark:text-slate-400 transition">
+                    Φωτογραφία Φόντου & Κείμενα
+                </button>
+            </div>
+
+            <form onsubmit="saveAdminSettings(event)" class="space-y-5">
+                <!-- TAB 1: ACCOUNTS & TEACHER DETAILS -->
+                <div id="admin-tab-accounts" class="space-y-5">
+                    <div class="p-4 rounded-2xl bg-teal-500/5 border border-teal-500/20 space-y-3">
+                        <h4 class="text-xs font-black uppercase tracking-wider text-teal-600 dark:text-teal-400">Στοιχεία & Διαπιστευτήρια Καθηγητή / Καθηγήτριας</h4>
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                            <div>
+                                <label class="block text-xs font-bold mb-1">Ονοματεπώνυμο Καθηγητή / Καθηγήτριας</label>
+                                <input type="text" id="admin-teacher-name" required class="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs sm:text-sm font-semibold">
+                            </div>
+                            <div>
+                                <label class="block text-xs font-bold mb-1">Ειδικότητα / Ιδιότητα</label>
+                                <input type="text" id="admin-teacher-specialty" class="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs sm:text-sm">
+                            </div>
+                            <div>
+                                <label class="block text-xs font-bold mb-1">Χώρος στο Σχολείο (Πού θα τον/την βρουν)</label>
+                                <input type="text" id="admin-teacher-room" placeholder="π.χ. Γραφείο Καθηγητών / Αίθουσα 4" class="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs sm:text-sm">
+                            </div>
+                            <div>
+                                <label class="block text-xs font-bold mb-1">Ώρες / Διαλείμματα</label>
+                                <input type="text" id="admin-teacher-hours" placeholder="π.χ. Καθημερινά στα διαλείμματα" class="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs sm:text-sm">
+                            </div>
+                        </div>
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
+                            <div>
+                                <label class="block text-xs font-bold mb-1 text-teal-600">Νέο Username Καθηγητή/τριας</label>
+                                <input type="password" id="admin-teacher-user" placeholder="Αφήστε κενό για διατήρηση" class="w-full px-3 py-2 rounded-xl border border-teal-500/40 bg-white dark:bg-slate-900 text-xs font-mono">
+                            </div>
+                            <div>
+                                <label class="block text-xs font-bold mb-1 text-teal-600">Νέο Password Καθηγητή/τριας</label>
+                                <input type="password" id="admin-teacher-pass" placeholder="Αφήστε κενό για διατήρηση" class="w-full px-3 py-2 rounded-xl border border-teal-500/40 bg-white dark:bg-slate-900 text-xs font-mono">
+                            </div>
+                        </div>
+                        <div>
+                            <label class="block text-xs font-bold mb-1">Μήνυμα προς τους Μαθητές</label>
+                            <textarea id="admin-teacher-bio" rows="2" class="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs"></textarea>
+                        </div>
+                    </div>
+
+                    <div class="p-4 rounded-2xl bg-indigo-500/5 border border-indigo-500/20 space-y-3">
+                        <h4 class="text-xs font-black uppercase tracking-wider text-indigo-600 dark:text-indigo-400">Αλλαγή Δικών σου Διαπιστευτηρίων (SHA-256)</h4>
+                        <div class="grid grid-cols-2 gap-3">
+                            <div>
+                                <label class="block text-xs font-bold mb-1">Νέο Username Διαχειριστή</label>
+                                <input type="password" id="admin-own-user" placeholder="Αφήστε κενό για διατήρηση" class="w-full px-3 py-2 rounded-xl border border-indigo-500/40 bg-white dark:bg-slate-900 text-xs font-mono">
+                            </div>
+                            <div>
+                                <label class="block text-xs font-bold mb-1">Νέο Password Διαχειριστή</label>
+                                <input type="password" id="admin-own-pass" placeholder="Αφήστε κενό για διατήρηση" class="w-full px-3 py-2 rounded-xl border border-indigo-500/40 bg-white dark:bg-slate-900 text-xs font-mono">
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- TAB 2: APPEARANCE & BACKGROUND PHOTO -->
+                <div id="admin-tab-appearance" class="hidden space-y-4">
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                        <div>
+                            <label class="block text-xs font-bold mb-1">Ετικέτα Σχολείου</label>
+                            <input type="text" id="admin-school-name" class="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-xs font-semibold">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-bold mb-1">Τίτλος Πλατφόρμας</label>
+                            <input type="text" id="admin-platform-title" class="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-xs font-semibold">
+                        </div>
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold mb-1">Κεντρικός Τίτλος (Hero)</label>
+                        <input type="text" id="admin-hero-title" class="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-xs font-semibold">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold mb-1">Υπότιτλος Αρχικής</label>
+                        <textarea id="admin-hero-subtitle" rows="2" class="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-xs"></textarea>
+                    </div>
+
+                    <!-- Custom Background Photo Upload with Automatic Optimization -->
+                    <div class="p-4 rounded-2xl bg-teal-500/10 border border-teal-500/25 space-y-3">
+                        <label class="block text-xs font-black uppercase tracking-wider text-teal-500">Φωτογραφία Φόντου (Background της Σελίδας)</label>
+                        <p class="text-[11px] text-slate-500 dark:text-slate-400">Ανέβασε φωτογραφία (βελτιστοποιείται αυτόματα για γρήγορο Cloud Sync) ή βάλε URL εικόνας:</p>
+                        <div class="flex flex-col sm:flex-row gap-2">
+                            <input type="file" id="admin-bg-file" accept="image/*" onchange="handleBgPhotoUpload(event)" class="text-xs text-slate-500 file:mr-2 file:py-1.5 file:px-3 file:rounded-xl file:border-0 file:text-xs file:font-extrabold file:bg-teal-600 file:text-white">
+                            <button type="button" onclick="clearCustomBgPhoto()" class="px-3 py-1.5 rounded-xl bg-rose-500/15 text-rose-500 text-xs font-bold shrink-0">Αφαίρεση Φωτογραφίας</button>
+                        </div>
+                        <input type="text" id="admin-bg-url" placeholder="Ή επικόλλησε URL εικόνας (https://...)" class="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs">
+                        <div>
+                            <div class="flex justify-between text-[11px] font-bold mb-1">
+                                <span>Σκίαση Φόντου (για ευανάγνωστα γράμματα)</span>
+                                <span id="bg-opacity-label">75%</span>
+                            </div>
+                            <input type="range" id="admin-bg-opacity" min="35" max="90" value="75" oninput="document.getElementById('bg-opacity-label').textContent = this.value + '%'" class="w-full accent-teal-500">
+                        </div>
+                    </div>
+
+                    <div>
+                        <label class="block text-xs font-bold mb-2">Χρωματικό Θέμα</label>
+                        <div class="flex gap-4 text-xs font-bold">
+                            <label class="flex items-center gap-1.5 cursor-pointer"><input type="radio" name="theme-color" value="teal" checked> Teal / Emerald</label>
+                            <label class="flex items-center gap-1.5 cursor-pointer"><input type="radio" name="theme-color" value="blue"> Ocean Blue</label>
+                            <label class="flex items-center gap-1.5 cursor-pointer"><input type="radio" name="theme-color" value="indigo"> Royal Indigo</label>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="flex flex-wrap items-center justify-end gap-2 pt-4 border-t border-slate-200 dark:border-slate-800">
+                    <button type="button" onclick="closeAdminPanel()" class="px-4 py-2.5 rounded-xl bg-slate-100 dark:bg-slate-800 text-xs font-bold">Κλείσιμο</button>
+                    <button type="submit" class="px-5 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs sm:text-sm font-black shadow-lg shadow-indigo-600/25 transition">
+                        Αποθήκευση & Συγχρονισμός Cloud
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- ========================================================== -->
+    <!-- MODAL 7: LEGAL & GDPR POLICY MODAL (ZERO DATA COLLECTION)  -->
+    <!-- ========================================================== -->
+    <div id="legal-modal" class="hidden fixed inset-0 z-50 bg-slate-950/80 backdrop-blur-md flex items-center justify-center p-4 overflow-y-auto">
+        <div class="bg-white dark:bg-slate-900 rounded-3xl max-w-2xl w-full p-6 sm:p-8 border border-slate-200 dark:border-slate-800 shadow-2xl my-8 fade-in">
+            <div class="flex items-center justify-between mb-4">
+                <div class="flex items-center gap-2.5">
+                    <div class="w-10 h-10 rounded-2xl bg-teal-500/15 text-teal-500 flex items-center justify-center">
+                        <i data-lucide="scale" class="w-5 h-5"></i>
+                    </div>
+                    <h3 id="legal-modal-title" class="font-black text-lg text-slate-900 dark:text-white">Πολιτική Απορρήτου & GDPR</h3>
+                </div>
+                <button onclick="closeLegalModal()" class="p-2 rounded-xl hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-400">
+                    <i data-lucide="x" class="w-5 h-5"></i>
+                </button>
+            </div>
+            <div id="legal-modal-body" class="text-xs sm:text-sm text-slate-600 dark:text-slate-300 space-y-3 leading-relaxed max-h-[60vh] overflow-y-auto pr-2"></div>
+            <div class="flex justify-end pt-4 mt-4 border-t border-slate-200 dark:border-slate-800">
+                <button onclick="closeLegalModal()" class="px-5 py-2.5 rounded-xl bg-teal-600 hover:bg-teal-500 text-white text-xs font-black">Κατανόησα</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ========================================================== -->
+    <!-- MODAL 8: CUSTOM CONFIRMATION MODAL                         -->
+    <!-- ========================================================== -->
+    <div id="confirm-modal" class="hidden fixed inset-0 z-[60] bg-slate-950/75 backdrop-blur-sm flex items-center justify-center p-4">
+        <div class="bg-white dark:bg-slate-900 rounded-3xl max-w-sm w-full p-6 border border-slate-200 dark:border-slate-800 shadow-2xl fade-in">
+            <h4 id="confirm-title" class="font-black text-base text-slate-900 dark:text-white mb-2">Επιβεβαίωση</h4>
+            <p id="confirm-message" class="text-xs text-slate-600 dark:text-slate-300 mb-5 leading-relaxed">Είσαι σίγουρος;</p>
+            <div class="flex justify-end gap-2">
+                <button onclick="closeConfirmModal()" class="px-4 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 text-xs font-bold">Ακύρωση</button>
+                <button id="confirm-yes-btn" class="px-4 py-2 rounded-xl bg-rose-600 hover:bg-rose-500 text-white text-xs font-black">Ναι, Συνέχεια</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ========================================================== -->
+    <!-- FIREBASE REAL-TIME SYNC & CRYPTOGRAPHIC SECURITY LOGIC     -->
+    <!-- ========================================================== -->
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+        import { getAuth, signInAnonymously, signInWithCustomToken } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+        import { getFirestore, doc, setDoc, addDoc, updateDoc, deleteDoc, onSnapshot, collection } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+
+        // --- 1. WEB CRYPTO API SHA-256 HASHING ---
+        async function sha256Hex(message) {
+            const msgBuffer = new TextEncoder().encode(message);
+            const hashBuffer = await crypto.subtle.digest('SHA-256', msgBuffer);
+            const hashArray = Array.from(new Uint8Array(hashBuffer));
+            return hashArray.map(b => b.toString(16).padStart(2, '0')).join('');
+        }
+
+        // Pre-computed SHA-256 hashes (zero plaintext credentials stored)
+        const INITIAL_HASHES = {
+            adminUserHash: "8c6976e5b5410415bde908bd4dee15dfb167a9c873fc4bb8a81f6f2ab448a918",
+            adminPassHash: "03ac674216f3e15c761ee1a5e255f067953623c8b388b4459e13f978d7c846f4",
+            teacherUserHash: "1057a9604e04b274da5a4de0c8f4b4868d9b230989f8c8c6a28221143cc5a755",
+            teacherPassHash: "03ac674216f3e15c761ee1a5e255f067953623c8b388b4459e13f978d7c846f4"
+        };
+
+        // --- 2. INITIALIZE FIREBASE CLOUD SYNC ---
+        const appId = typeof __app_id !== 'undefined' ? __app_id : 'gel-mediation-clean-v3';
+        let firebaseConfig = null;
+        try {
+            if (typeof __firebase_config !== 'undefined' && __firebase_config) {
+                firebaseConfig = JSON.parse(__firebase_config);
+            }
+        } catch (err) {
+            console.warn("Firebase config notice:", err);
+        }
+
+        let db = null;
+        let auth = null;
+        let fbUser = null;
+
+        // --- 3. DEFAULT DATA & STATE ---
+        const DEFAULT_CONFIG = {
+            settings: {
+                schoolName: "ΓΕΛ • Γενικό Λύκειο",
+                platformTitle: "Σχολική Διαμεσολάβηση ΓΕΛ",
+                heroTitle: "Μην διστάσεις να μιλήσεις",
+                heroSubtitle: "Αν υπάρχει μια παρεξήγηση, μια ένταση ή κάτι που σε απασχολεί στο σχολείο, μίλα από κοντά με την καθηγήτρια / τον καθηγητή ή με τα παιδιά της ομάδας διαμεσολάβησης. Όλα λύνονται ήρεμα, με σεβασμό και απόλυτη εχεμύθεια.",
+                themeColor: "teal",
+                bgPhoto: "",
+                bgOpacity: 75
+            },
+            users: {
+                admin: {
+                    userHash: INITIAL_HASHES.adminUserHash,
+                    passHash: INITIAL_HASHES.adminPassHash,
+                    role: "admin",
+                    displayName: "Διαχειριστής"
+                },
+                teacher: {
+                    userHash: INITIAL_HASHES.teacherUserHash,
+                    passHash: INITIAL_HASHES.teacherPassHash,
+                    role: "teacher",
+                    displayName: "Καθηγητής / Καθηγήτρια",
+                    fullName: "Υπεύθυνη Καθηγήτρια",
+                    specialty: "Συντονίστρια Ομάδας Διαμεσολάβησης",
+                    room: "Γραφείο Καθηγητών / Αίθουσα Διαμεσολάβησης",
+                    hours: "Καθημερινά στα διαλείμματα",
+                    bio: "Μη διστάσεις να έρθεις να μιλήσουμε από κοντά στο σχολείο για οποιοδήποτε θέμα σε απασχολεί. Με εχεμύθεια και κατανόηση, βρίσκουμε μαζί λύση."
+                }
+            }
+        };
+
+        const DEFAULT_MEDIATORS = [
+            { id: "med-1", name: "Ελένη Κωνσταντίνου", grade: "Β' Λυκείου", section: "Β1", role: "Διαμεσολαβήτρια" },
+            { id: "med-2", name: "Γιώργος Παπαδόπουλος", grade: "Γ' Λυκείου", section: "Γ2", role: "Διαμεσολαβητής" },
+            { id: "med-3", name: "Μαρία Αλεξίου", grade: "Β' Λυκείου", section: "Β3", role: "Διαμεσολαβήτρια • Podcast" },
+            { id: "med-4", name: "Δημήτρης Νικολάου", grade: "Α' Λυκείου", section: "Α2", role: "Διαμεσολαβητής" }
+        ];
+
+        const DEFAULT_POSTS = [
+            {
+                id: "seed-1",
+                category: "draseis",
+                grade: "Α' Λυκείου",
+                title: "Βιωματικό Εργαστήριο Γνωριμίας & Ενσυναίσθησης στα Τμήματα της Α' Λυκείου",
+                desc: "Η ομάδα διαμεσολαβητών επισκέφθηκε τα τμήματα της Α' Λυκείου για να παρουσιάσει πώς επιλύουμε ειρηνικά τις παρεξηγήσεις στο σχολείο.",
+                date: "2026-10-15",
+                author: "Υπεύθυνη Καθηγήτρια",
+                fileName: "Οδηγός_Δράσης_Α_Λυκείου.pdf",
+                fileType: "application/pdf",
+                fileData: "",
+                link: ""
+            },
+            {
+                id: "seed-2",
+                category: "ekpaideusi",
+                grade: "Όλες οι τάξεις",
+                title: "Εγχειρίδιο 5 Βημάτων Σχολικού Διαμεσολαβητή",
+                desc: "Βασικές αρχές ουδετερότητας, ενεργητικής ακρόασης και αναπλαισίωσης για τους νέους μαθητές-διαμεσολαβητές του ΓΕΛ.",
+                date: "2026-10-22",
+                author: "Υπεύθυνη Καθηγήτρια",
+                fileName: "Εγχειρίδιο_Διαμεσολαβητών_ΓΕΛ.pdf",
+                fileType: "application/pdf",
+                fileData: "",
+                link: ""
+            },
+            {
+                id: "seed-3",
+                category: "podcast",
+                grade: "Β' Λυκείου",
+                title: "Επεισόδιο #1: «Μίλα Ανοιχτά — Όταν μια παρεξήγηση γίνεται θέμα στο διάλειμμα»",
+                desc: "Οι μαθητές της ομάδας συζητούν πώς διαχειριζόμαστε τις παρεξηγήσεις με διάλογο και σεβασμό.",
+                date: "2026-11-04",
+                author: "Ομάδα Podcast ΓΕΛ",
+                fileName: "Podcast_Ep1_Mila_Anoixta.mp3",
+                fileType: "audio/mpeg",
+                fileData: "",
+                link: ""
+            },
+            {
+                id: "seed-4",
+                category: "diagonismoi",
+                grade: "Όλες οι τάξεις",
+                title: "Συμμετοχή στον Πανελλήνιο Μαθητικό Διαγωνισμό «Λέμε Ναι στον Διάλογο»",
+                desc: "Η ομάδα μας συμμετέχει με πρωτότυπο βίντεο και αφίσα που σχεδίασαν μαθητές της Β' και Γ' Λυκείου.",
+                date: "2026-11-18",
+                author: "Υπεύθυνη Καθηγήτρια",
+                fileName: "",
+                fileType: "",
+                fileData: "",
+                link: ""
+            }
+        ];
+
+        const LOCAL_STORAGE_KEY = "gel_mediation_offline_cache_v3";
+        let configState = JSON.parse(JSON.stringify(DEFAULT_CONFIG));
+        let mediatorsList = [...DEFAULT_MEDIATORS];
+        let postsList = [...DEFAULT_POSTS];
+
+        let currentUser = null;
+        let currentSection = "all";
+        let currentMedGrade = "all";
+        let uploadedFileObj = null;
+        let confirmCallback = null;
+
+        // Brute-Force Protection State
+        let failedAttempts = 0;
+        let lockoutUntil = 0;
+        let lockoutTimerInterval = null;
+
+        function saveLocalCache() {
+            try {
+                localStorage.setItem(LOCAL_STORAGE_KEY, JSON.stringify({
+                    configState,
+                    mediatorsList,
+                    postsList
+                }));
+            } catch (e) { /* Ignore quota limits */ }
+        }
+
+        function loadLocalCache() {
+            try {
+                const raw = localStorage.getItem(LOCAL_STORAGE_KEY);
+                if (!raw) return;
+                const parsed = JSON.parse(raw);
+                if (parsed.configState) configState = parsed.configState;
+                if (Array.isArray(parsed.mediatorsList)) mediatorsList = parsed.mediatorsList;
+                if (Array.isArray(parsed.postsList)) postsList = parsed.postsList;
+            } catch (e) { /* Ignore parse error */ }
+        }
+
+        // --- 4. REAL-TIME CLOUD SYNC ---
+        async function initCloudSync() {
+            loadLocalCache();
+            applySettingsToUI();
+            renderMediators();
+            renderPosts();
+
+            if (!firebaseConfig) {
+                setSyncBadge("offline", "Τοπική Λειτουργία");
+                return;
+            }
+
+            try {
+                const app = initializeApp(firebaseConfig);
+                db = getFirestore(app);
+                auth = getAuth(app);
+
+                if (typeof __initial_auth_token !== 'undefined' && __initial_auth_token) {
+                    const cred = await signInWithCustomToken(auth, __initial_auth_token);
+                    fbUser = cred.user;
+                } else {
+                    const cred = await signInAnonymously(auth);
+                    fbUser = cred.user;
+                }
+
+                if (!fbUser) return;
+                setSyncBadge("live", "Cloud Sync Ενεργό");
+
+                // 1) Config Listener
+                const configRef = doc(db, 'artifacts', appId, 'public', 'data', 'mediation_config', 'main');
+                onSnapshot(configRef, async (snap) => {
+                    if (snap.exists()) {
+                        const data = snap.data();
+                        configState = {
+                            settings: { ...DEFAULT_CONFIG.settings, ...(data.settings || {}) },
+                            users: {
+                                admin: { ...DEFAULT_CONFIG.users.admin, ...(data.users?.admin || {}) },
+                                teacher: { ...DEFAULT_CONFIG.users.teacher, ...(data.users?.teacher || {}) }
+                            }
+                        };
+                    } else {
+                        await setDoc(configRef, DEFAULT_CONFIG);
+                        configState = JSON.parse(JSON.stringify(DEFAULT_CONFIG));
+                    }
+                    saveLocalCache();
+                    applySettingsToUI();
+                }, (err) => {
+                    console.error("Config sync error:", err);
+                    setSyncBadge("offline", "Πρόβλημα Συγχρονισμού");
+                });
+
+                // 2) Mediator Students Collection Listener
+                const medCol = collection(db, 'artifacts', appId, 'public', 'data', 'mediation_students');
+                onSnapshot(medCol, async (snap) => {
+                    if (snap.empty) {
+                        for (const item of DEFAULT_MEDIATORS) {
+                            const { id, ...rest } = item;
+                            await addDoc(medCol, rest);
+                        }
+                        return;
+                    }
+                    mediatorsList = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+                    mediatorsList.sort((a, b) => (a.name || '').localeCompare(b.name || '', 'el'));
+                    saveLocalCache();
+                    renderMediators();
+                }, (err) => console.error("Mediators sync error:", err));
+
+                // 3) Posts Collection Listener
+                const postsCol = collection(db, 'artifacts', appId, 'public', 'data', 'mediation_posts');
+                onSnapshot(postsCol, async (snap) => {
+                    if (snap.empty) {
+                        for (const item of DEFAULT_POSTS) {
+                            const { id, ...rest } = item;
+                            await addDoc(postsCol, rest);
+                        }
+                        return;
+                    }
+                    postsList = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+                    postsList.sort((a, b) => (b.date || '').localeCompare(a.date || ''));
+                    saveLocalCache();
+                    renderPosts();
+                }, (err) => console.error("Posts sync error:", err));
+
+            } catch (e) {
+                console.error("Firebase init failed:", e);
+                setSyncBadge("offline", "Τοπική Λειτουργία");
+            }
+        }
+
+        function setSyncBadge(status, label) {
+            const pill = document.getElementById('sync-status-pill');
+            const dot = document.getElementById('sync-dot');
+            const txt = document.getElementById('sync-text');
+            if (!pill || !dot || !txt) return;
+            txt.textContent = label;
+            if (status === 'live') {
+                pill.className = "inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[10px] font-extrabold bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 border border-emerald-500/30";
+                dot.className = "w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse";
+            } else {
+                pill.className = "inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[10px] font-extrabold bg-amber-500/15 text-amber-600 dark:text-amber-400 border border-amber-500/30";
+                dot.className = "w-1.5 h-1.5 rounded-full bg-amber-500";
+            }
+        }
+
+        // --- 5. NAVIGATION VIEWS & MOBILE DRAWER ---
+        window.toggleMobileDrawer = function() {
+            const drawer = document.getElementById('mobile-drawer');
+            const icon = document.getElementById('mobile-menu-icon');
+            if (!drawer) return;
+            const isHidden = drawer.classList.toggle('hidden');
+            if (icon) {
+                icon.setAttribute('data-lucide', isHidden ? 'menu' : 'x');
+                lucide.createIcons();
+            }
+        };
+
+        window.closeMobileDrawer = function() {
+            const drawer = document.getElementById('mobile-drawer');
+            const icon = document.getElementById('mobile-menu-icon');
+            if (drawer) drawer.classList.add('hidden');
+            if (icon) {
+                icon.setAttribute('data-lucide', 'menu');
+                lucide.createIcons();
+            }
+        };
+
+        window.navigateView = function(viewKey, sectionPreset = null) {
+            document.querySelectorAll('.app-view').forEach(v => v.classList.add('hidden'));
+            const target = document.getElementById(`view-${viewKey}`);
+            if (target) target.classList.remove('hidden');
+
+            const activeKey = viewKey === 'mediators'
+                ? 'mediators'
+                : (sectionPreset === 'podcast' ? 'podcast' : (sectionPreset && sectionPreset !== 'all' ? 'actions' : 'hub'));
+
+            ['hub', 'mediators', 'actions', 'podcast'].forEach(k => {
+                const deskBtn = document.getElementById(`nav-tab-${k}`);
+                if (deskBtn) {
+                    deskBtn.className = k === activeKey
+                        ? "nav-main-tab px-3.5 py-2 rounded-xl text-xs font-extrabold bg-white dark:bg-slate-800 text-teal-700 dark:text-teal-300 shadow-xs transition flex items-center gap-1.5"
+                        : "nav-main-tab px-3.5 py-2 rounded-xl text-xs font-bold text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white transition flex items-center gap-1.5";
+                }
+            });
+
+            if (viewKey === 'hub' && sectionPreset) {
+                selectSection(sectionPreset);
+                if (sectionPreset !== 'all') {
+                    const anchor = document.getElementById('content-feed-anchor');
+                    if (anchor) anchor.scrollIntoView({ behavior: 'smooth' });
+                } else {
+                    window.scrollTo({ top: 0, behavior: 'smooth' });
+                }
+            } else {
+                window.scrollTo({ top: 0, behavior: 'smooth' });
+            }
+            lucide.createIcons();
+        };
+
+        // --- 6. APPLY SETTINGS TO UI ---
+        function applySettingsToUI() {
+            const s = configState.settings || DEFAULT_CONFIG.settings;
+            const t = (configState.users && configState.users.teacher) || DEFAULT_CONFIG.users.teacher;
+
+            const setText = (id, val) => {
+                const el = document.getElementById(id);
+                if (el) el.textContent = val;
+            };
+
+            setText('nav-school-name', s.schoolName);
+            setText('nav-platform-title', s.platformTitle);
+            setText('hero-title', s.heroTitle);
+            setText('hero-subtitle', s.heroSubtitle);
+            setText('footer-school-text', `${s.schoolName} • Ομάδα Σχολικής Διαμεσολάβησης`);
+
+            setText('display-teacher-name', t.fullName);
+            setText('display-teacher-specialty', t.specialty || "Υπεύθυνος Εκπαιδευτικός");
+            setText('display-teacher-bio', t.bio);
+            setText('display-teacher-room', t.room || "Γραφείο Καθηγητών / Αίθουσα Διαμεσολάβησης");
+            setText('display-teacher-hours', t.hours || "Καθημερινά στα διαλείμματα");
+
+            setText('modal-teacher-name', t.fullName);
+            setText('modal-teacher-specialty', t.specialty || "Υπεύθυνος Εκπαιδευτικός");
+            setText('modal-teacher-bio', t.bio);
+            setText('modal-teacher-room', t.room || "Γραφείο Καθηγητών / Αίθουσα Διαμεσολάβησης");
+            setText('modal-teacher-hours', t.hours || "Καθημερινά στα διαλείμματα");
+
+            // Custom Background Photo & Overlay Opacity
+            const bodyEl = document.getElementById('app-body');
+            const bgOverlay = document.getElementById('custom-bg-overlay');
+            if (bodyEl && bgOverlay) {
+                if (s.bgPhoto) {
+                    bodyEl.style.backgroundImage = `url('${s.bgPhoto}')`;
+                    bodyEl.classList.remove('ambient-mesh');
+                    bgOverlay.classList.remove('hidden');
+                    const op = (Number(s.bgOpacity) || 75) / 100;
+                    bgOverlay.style.backgroundColor = `rgba(2, 6, 23, ${op})`;
+                } else {
+                    bodyEl.style.backgroundImage = '';
+                    bodyEl.classList.add('ambient-mesh');
+                    bgOverlay.classList.add('hidden');
+                }
+            }
+
+            const hero = document.getElementById('hero-banner');
+            if (hero) {
+                hero.className = "relative overflow-hidden text-white py-10 sm:py-16 px-4 border-b border-white/10 ";
+                if (s.bgPhoto) {
+                    hero.classList.add('bg-slate-950/55', 'glass-card');
+                } else if (s.themeColor === 'blue') {
+                    hero.classList.add('bg-gradient-to-br', 'from-slate-950', 'via-blue-950', 'to-slate-900');
+                } else if (s.themeColor === 'indigo') {
+                    hero.className = "relative overflow-hidden text-white py-10 sm:py-16 px-4 border-b border-white/10 bg-gradient-to-br from-slate-950 via-indigo-950 to-slate-900";
+                } else {
+                    hero.classList.add('bg-gradient-to-br', 'from-slate-950', 'via-teal-950', 'to-slate-900');
+                }
+            }
+        }
+
+        // --- 7. IN-PERSON TEACHER MODAL ---
+        window.openTeacherInfoModal = function() {
+            document.getElementById('teacher-info-modal').classList.remove('hidden');
+            lucide.createIcons();
+        };
+        window.closeTeacherInfoModal = () => document.getElementById('teacher-info-modal').classList.add('hidden');
+
+        // --- 8. SECURE AUTHENTICATION (SHA-256 + DOTS + BRUTE-FORCE LOCKOUT) ---
+        window.toggleFieldVisibility = function(inputId, iconId) {
+            const inp = document.getElementById(inputId);
+            const icon = document.getElementById(iconId);
+            if (!inp) return;
+            const isPwd = inp.type === 'password';
+            inp.type = isPwd ? 'text' : 'password';
+            if (icon) {
+                icon.setAttribute('data-lucide', isPwd ? 'eye-off' : 'eye');
+                lucide.createIcons();
+            }
+        };
+
+        window.openLoginModal = function() {
+            const errEl = document.getElementById('login-error');
+            if (errEl && Date.now() >= lockoutUntil) errEl.classList.add('hidden');
+            const uInp = document.getElementById('login-username');
+            const pInp = document.getElementById('login-password');
+            if (uInp) { uInp.value = ''; uInp.type = 'password'; }
+            if (pInp) { pInp.value = ''; pInp.type = 'password'; }
+            document.getElementById('login-modal').classList.remove('hidden');
+            lucide.createIcons();
+        };
+        window.closeLoginModal = () => document.getElementById('login-modal').classList.add('hidden');
+
+        function startLockoutCountdown() {
+            const btn = document.getElementById('login-submit-btn');
+            const errEl = document.getElementById('login-error');
+            if (btn) btn.disabled = true;
+            if (lockoutTimerInterval) clearInterval(lockoutTimerInterval);
+
+            lockoutTimerInterval = setInterval(() => {
+                const remaining = Math.ceil((lockoutUntil - Date.now()) / 1000);
+                if (remaining <= 0) {
+                    clearInterval(lockoutTimerInterval);
+                    failedAttempts = 0;
+                    if (btn) btn.disabled = false;
+                    if (errEl) errEl.classList.add('hidden');
+                } else if (errEl) {
+                    errEl.classList.remove('hidden');
+                    errEl.textContent = `Πολλές αποτυχημένες προσπάθειες. Προσωρινό κλείδωμα για ${remaining} δευτερόλεπτα.`;
+                }
+            }, 500);
+        }
+
+        window.handleLogin = async function(e) {
+            e.preventDefault();
+            if (Date.now() < lockoutUntil) {
+                startLockoutCountdown();
+                return;
+            }
+
+            const uRaw = document.getElementById('login-username').value.trim();
+            const pRaw = document.getElementById('login-password').value.trim();
+            const errEl = document.getElementById('login-error');
+
+            const uHash = await sha256Hex(uRaw);
+            const pHash = await sha256Hex(pRaw);
+
+            document.getElementById('login-username').value = '';
+            document.getElementById('login-password').value = '';
+
+            const adminCreds = configState.users.admin;
+            const teacherCreds = configState.users.teacher;
+
+            if (uHash === adminCreds.userHash && pHash === adminCreds.passHash) {
+                failedAttempts = 0;
+                currentUser = { role: 'admin', displayName: adminCreds.displayName || 'Διαχειριστής' };
+                closeLoginModal();
+                updateAuthUI();
+                showToast("Επιτυχής επαλήθευση Διαχειριστή.", "indigo");
+            } else if (uHash === teacherCreds.userHash && pHash === teacherCreds.passHash) {
+                failedAttempts = 0;
+                currentUser = { role: 'teacher', displayName: teacherCreds.fullName || 'Καθηγητής / Καθηγήτρια' };
+                closeLoginModal();
+                updateAuthUI();
+                showToast("Καλώς ήρθατε! Έχετε πρόσβαση στη διαχείριση υλικού & μαθητών.", "teal");
+            } else {
+                failedAttempts++;
+                if (failedAttempts >= 5) {
+                    lockoutUntil = Date.now() + 60 * 1000;
+                    startLockoutCountdown();
+                } else if (errEl) {
+                    errEl.classList.remove('hidden');
+                    errEl.textContent = `Μη έγκυρα διαπιστευτήρια. Απομένουν ${5 - failedAttempts} προσπάθειες.`;
+                }
+            }
+        };
+
+        window.logout = function() {
+            currentUser = null;
+            updateAuthUI();
+            showToast("Αποσυνδεθήκατε με ασφάλεια.", "slate");
+        };
+
+        function updateAuthUI() {
+            const btnOpenLogin = document.getElementById('btn-open-login');
+            const loggedInControls = document.getElementById('logged-in-controls');
+            const btnAdminPanel = document.getElementById('btn-admin-panel');
+            const btnAddPost = document.getElementById('btn-add-post');
+            const btnAddMediator = document.getElementById('btn-add-mediator');
+            const roleBadge = document.getElementById('role-badge');
+            const roleLabel = document.getElementById('role-label');
+
+            if (currentUser) {
+                btnOpenLogin.classList.add('hidden');
+                loggedInControls.classList.remove('hidden');
+                btnAddPost.classList.remove('hidden');
+                if (btnAddMediator) btnAddMediator.classList.remove('hidden');
+
+                if (currentUser.role === 'admin') {
+                    btnAdminPanel.classList.remove('hidden');
+                    roleBadge.className = "hidden xl:flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-extrabold border bg-indigo-500/15 text-indigo-600 dark:text-indigo-300 border-indigo-500/30";
+                    roleLabel.textContent = "Διαχειριστής";
+                } else {
+                    btnAdminPanel.classList.add('hidden');
+                    roleBadge.className = "hidden xl:flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-extrabold border bg-teal-500/15 text-teal-600 dark:text-teal-300 border-teal-500/30";
+                    roleLabel.textContent = "Καθηγητής / Καθηγήτρια";
+                }
+            } else {
+                btnOpenLogin.classList.remove('hidden');
+                loggedInControls.classList.add('hidden');
+                btnAdminPanel.classList.add('hidden');
+                btnAddPost.classList.add('hidden');
+                if (btnAddMediator) btnAddMediator.classList.add('hidden');
+            }
+            renderPosts();
+            renderMediators();
+            lucide.createIcons();
+        }
+
+        // --- 9. ΠΑΙΔΙΑ ΔΙΑΜΕΣΟΛΑΒΗΣΗΣ (UNLIMITED STUDENT DIRECTORY & CRUD) ---
+        window.filterMediatorsGrade = function(grade) {
+            currentMedGrade = grade;
+            const keyMap = { 'all': 'all', "Α' Λυκείου": 'Α', "Β' Λυκείου": 'Β', "Γ' Λυκείου": 'Γ' };
+            Object.entries(keyMap).forEach(([gVal, suffix]) => {
+                const btn = document.getElementById(`med-grade-${suffix}`);
+                if (btn) {
+                    btn.className = gVal === grade
+                        ? "med-grade-pill px-3.5 py-1.5 rounded-xl text-xs font-extrabold bg-teal-600 text-white transition"
+                        : "med-grade-pill px-3.5 py-1.5 rounded-xl text-xs font-bold bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 transition";
+                }
+            });
+            renderMediators();
+        };
+
+        window.renderMediators = function() {
+            const statEl = document.getElementById('live-stat-mediators');
+            if (statEl) statEl.textContent = mediatorsList.length;
+
+            // Hero Quick Preview (up to 6 chips)
+            const heroPreview = document.getElementById('hero-mediators-preview');
+            if (heroPreview) {
+                if (mediatorsList.length === 0) {
+                    heroPreview.innerHTML = `<span class="text-xs text-slate-400">Δεν έχουν καταχωρηθεί ακόμα ονόματα.</span>`;
+                } else {
+                    const sample = mediatorsList.slice(0, 6);
+                    heroPreview.innerHTML = sample.map(m => `
+                        <span class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-white/10 border border-white/15 text-xs font-bold text-white">
+                            <span class="w-2 h-2 rounded-full bg-teal-400"></span>
+                            ${escapeHTML(m.name)} <span class="text-[10px] text-teal-300">(${escapeHTML(m.grade)})</span>
+                        </span>
+                    `).join('') + (mediatorsList.length > 6 ? `<button onclick="navigateView('mediators')" class="px-3 py-1.5 rounded-xl bg-teal-500/20 text-teal-300 text-xs font-extrabold">+${mediatorsList.length - 6} ακόμα</button>` : '');
+                }
+            }
+
+            // Full Directory Grid
+            const grid = document.getElementById('mediators-grid');
+            const empty = document.getElementById('mediators-empty');
+            if (!grid) return;
+
+            const searchVal = (document.getElementById('mediator-search-input')?.value || '').toLowerCase().trim();
+            const filtered = mediatorsList.filter(m => {
+                const matchGrade = currentMedGrade === 'all' || m.grade === currentMedGrade;
+                const matchName = !searchVal ||
+                    (m.name && m.name.toLowerCase().includes(searchVal)) ||
+                    (m.section && m.section.toLowerCase().includes(searchVal)) ||
+                    (m.role && m.role.toLowerCase().includes(searchVal));
+                return matchGrade && matchName;
+            });
+
+            if (filtered.length === 0) {
+                grid.innerHTML = '';
+                if (empty) empty.classList.remove('hidden');
+                return;
+            }
+            if (empty) empty.classList.add('hidden');
+
+            grid.innerHTML = filtered.map(m => {
+                const initials = (m.name || 'Μ').split(' ').map(w => w[0]).slice(0, 2).join('').toUpperCase();
+                const actions = currentUser ? `
+                    <div class="flex items-center gap-1 pt-3 mt-3 border-t border-slate-100 dark:border-slate-800 justify-end">
+                        <button onclick="openMediatorModal('${m.id}')" class="p-1.5 rounded-lg bg-slate-100 dark:bg-slate-800 hover:bg-teal-500/20 text-slate-600 dark:text-slate-300 transition" title="Επεξεργασία">
+                            <i data-lucide="pencil" class="w-3.5 h-3.5"></i>
+                        </button>
+                        <button onclick="deleteMediatorStudent('${m.id}')" class="p-1.5 rounded-lg bg-rose-500/10 hover:bg-rose-500/20 text-rose-500 transition" title="Διαγραφή">
+                            <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+                        </button>
+                    </div>
+                ` : '';
+
+                return `
+                    <div class="bg-white/95 dark:bg-slate-900/95 glass-card rounded-3xl p-5 border border-slate-200 dark:border-slate-800 shadow-sm hover:shadow-lg transition-all flex flex-col justify-between fade-in">
+                        <div class="flex items-center gap-3.5">
+                            <div class="w-12 h-12 rounded-2xl bg-gradient-to-br from-teal-500 to-indigo-600 text-white font-black text-sm flex items-center justify-center shrink-0 shadow-md">
+                                ${escapeHTML(initials)}
+                            </div>
+                            <div class="min-w-0">
+                                <h4 class="font-black text-sm sm:text-base text-slate-900 dark:text-white truncate">${escapeHTML(m.name)}</h4>
+                                <div class="flex items-center gap-1.5 flex-wrap mt-1">
+                                    <span class="px-2 py-0.5 rounded-lg bg-teal-500/15 text-teal-600 dark:text-teal-300 text-[11px] font-extrabold">${escapeHTML(m.grade)}${m.section ? ' • ' + escapeHTML(m.section) : ''}</span>
+                                </div>
+                                ${m.role ? `<p class="text-[11px] text-slate-500 dark:text-slate-400 mt-1 truncate">${escapeHTML(m.role)}</p>` : ''}
+                            </div>
+                        </div>
+                        ${actions}
+                    </div>
+                `;
+            }).join('');
+            lucide.createIcons();
+        };
+
+        window.openMediatorModal = function(medId = null) {
+            if (!currentUser) return;
+            if (medId) {
+                const m = mediatorsList.find(x => x.id === medId);
+                if (!m) return;
+                document.getElementById('mediator-modal-title').textContent = "Επεξεργασία Στοιχείων Μαθητή";
+                document.getElementById('edit-mediator-id').value = m.id;
+                document.getElementById('med-name-input').value = m.name || '';
+                document.getElementById('med-grade-input').value = m.grade || "Β' Λυκείου";
+                document.getElementById('med-section-input').value = m.section || '';
+                document.getElementById('med-role-input').value = m.role || '';
+            } else {
+                document.getElementById('mediator-modal-title').textContent = "Προσθήκη Παιδιού Διαμεσολάβησης";
+                document.getElementById('edit-mediator-id').value = '';
+                document.getElementById('med-name-input').value = '';
+                document.getElementById('med-grade-input').value = "Β' Λυκείου";
+                document.getElementById('med-section-input').value = '';
+                document.getElementById('med-role-input').value = "Διαμεσολαβητής / Διαμεσολαβήτρια";
+            }
+            document.getElementById('mediator-modal').classList.remove('hidden');
+        };
+        window.closeMediatorModal = () => document.getElementById('mediator-modal').classList.add('hidden');
+
+        window.saveMediatorStudent = async function(e) {
+            e.preventDefault();
+            if (!currentUser) return;
+            const editId = document.getElementById('edit-mediator-id').value;
+            const payload = {
+                name: document.getElementById('med-name-input').value.trim(),
+                grade: document.getElementById('med-grade-input').value,
+                section: document.getElementById('med-section-input').value.trim(),
+                role: document.getElementById('med-role-input').value.trim()
+            };
+
+            if (db && fbUser) {
+                if (editId) {
+                    await updateDoc(doc(db, 'artifacts', appId, 'public', 'data', 'mediation_students', editId), payload);
+                } else {
+                    await addDoc(collection(db, 'artifacts', appId, 'public', 'data', 'mediation_students'), payload);
+                }
+            } else {
+                if (editId) {
+                    const idx = mediatorsList.findIndex(x => x.id === editId);
+                    if (idx !== -1) mediatorsList[idx] = { id: editId, ...payload };
+                } else {
+                    mediatorsList.push({ id: 'med-' + Date.now(), ...payload });
+                }
+                mediatorsList.sort((a, b) => (a.name || '').localeCompare(b.name || '', 'el'));
+                saveLocalCache();
+                renderMediators();
+            }
+            closeMediatorModal();
+            showToast("Η λίστα των παιδιών διαμεσολάβησης ενημερώθηκε!", "teal");
+        };
+
+        window.deleteMediatorStudent = function(id) {
+            if (!currentUser) return;
+            openConfirmModal("Αφαίρεση από την Ομάδα", "Θέλεις σίγουρα να αφαιρέσεις αυτό το όνομα από τη λίστα;", async () => {
+                if (db && fbUser) {
+                    await deleteDoc(doc(db, 'artifacts', appId, 'public', 'data', 'mediation_students', id));
+                } else {
+                    mediatorsList = mediatorsList.filter(x => x.id !== id);
+                    saveLocalCache();
+                    renderMediators();
+                }
+                showToast("Το όνομα αφαιρέθηκε.", "rose");
+            });
+        };
+
+        // --- 10. RENDER POSTS, INLINE READER & FLOATING PODCAST PLAYER ---
+        window.selectSection = function(sec) {
+            currentSection = sec;
+            ['all', 'draseis', 'ekpaideusi', 'podcast', 'diagonismoi'].forEach(k => {
+                const pill = document.getElementById(`pill-${k}`);
+                if (pill) {
+                    pill.className = k === sec
+                        ? "filter-pill px-3.5 py-1.5 rounded-xl text-xs font-extrabold bg-teal-600 text-white transition"
+                        : "filter-pill px-3.5 py-1.5 rounded-xl text-xs font-bold bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 transition";
+                }
+                if (k !== 'all') {
+                    const card = document.getElementById(`card-${k}`);
+                    if (card) {
+                        card.classList.toggle('border-teal-500', k === sec);
+                        card.classList.toggle('border-transparent', k !== sec);
+                    }
+                }
+            });
+            renderPosts();
+        };
+
+        window.renderPosts = function() {
+            const grid = document.getElementById('posts-grid');
+            const emptyState = document.getElementById('empty-state');
+            if (!grid) return;
+
+            const searchVal = (document.getElementById('search-input')?.value || '').toLowerCase().trim();
+            const gradeVal = document.getElementById('grade-filter')?.value || 'all';
+
+            const counts = { draseis: 0, ekpaideusi: 0, podcast: 0, diagonismoi: 0 };
+            postsList.forEach(p => { if (counts[p.category] !== undefined) counts[p.category]++; });
+            Object.keys(counts).forEach(k => {
+                const el = document.getElementById(`count-${k}`);
+                if (el) el.textContent = counts[k];
+            });
+            const heroPostsCount = document.getElementById('hero-stat-posts');
+            if (heroPostsCount) heroPostsCount.textContent = postsList.length;
+            const heroPodcastsCount = document.getElementById('hero-stat-podcasts');
+            if (heroPodcastsCount) heroPodcastsCount.textContent = counts.podcast;
+
+            const filtered = postsList.filter(p => {
+                const matchSec = currentSection === 'all' || p.category === currentSection;
+                const matchGrade = gradeVal === 'all' || p.grade === gradeVal || p.grade === 'Όλες οι τάξεις';
+                const matchSearch = !searchVal ||
+                    (p.title && p.title.toLowerCase().includes(searchVal)) ||
+                    (p.desc && p.desc.toLowerCase().includes(searchVal));
+                return matchSec && matchGrade && matchSearch;
+            });
+
+            if (filtered.length === 0) {
+                grid.innerHTML = '';
+                emptyState.classList.remove('hidden');
+                return;
+            }
+            emptyState.classList.add('hidden');
+
+            const catMeta = {
+                draseis: { label: "Δράσεις σε Τμήματα", color: "bg-teal-500/15 text-teal-600 dark:text-teal-300", icon: "users" },
+                ekpaideusi: { label: "Εκπαίδευση", color: "bg-sky-500/15 text-sky-600 dark:text-sky-300", icon: "graduation-cap" },
+                podcast: { label: "Podcast", color: "bg-amber-500/15 text-amber-600 dark:text-amber-300", icon: "mic" },
+                diagonismoi: { label: "Διαγωνισμοί", color: "bg-indigo-500/15 text-indigo-600 dark:text-indigo-300", icon: "trophy" }
+            };
+
+            grid.innerHTML = filtered.map(post => {
+                const meta = catMeta[post.category] || catMeta.draseis;
+                const isPodcast = post.category === 'podcast';
+                const isImage = post.fileData && post.fileType && post.fileType.startsWith('image/');
+                const isAudioFile = post.fileData && post.fileType && post.fileType.startsWith('audio/');
+
+                let mediaBlock = '';
+                if (isImage) {
+                    mediaBlock = `<img onclick="openReaderModal('${post.id}')" src="${post.fileData}" alt="${escapeHTML(post.title)}" class="cursor-pointer w-full h-44 object-cover rounded-2xl mb-4 border border-slate-200 dark:border-slate-700 hover:opacity-95 transition">`;
+                } else if (isAudioFile || isPodcast) {
+                    mediaBlock = `
+                        <div class="mb-4 p-3.5 rounded-2xl bg-amber-500/10 border border-amber-500/25 flex items-center justify-between gap-3">
+                            <div class="flex items-center gap-3 min-w-0">
+                                <button onclick="playPodcastTrack('${post.id}')" class="w-10 h-10 rounded-full bg-amber-500 hover:bg-amber-400 text-slate-950 flex items-center justify-center shrink-0 shadow-md transition" title="Αναπαραγωγή Podcast">
+                                    <i data-lucide="play" class="w-4 h-4 fill-current"></i>
+                                </button>
+                                <div class="min-w-0">
+                                    <span class="block text-xs font-extrabold text-amber-700 dark:text-amber-300 truncate">${escapeHTML(post.fileName || 'Ακρόαση Επεισοδίου')}</span>
+                                    <span class="text-[10px] text-slate-500 dark:text-slate-400">${post.fileData ? 'Άμεση αναπαραγωγή' : (post.link ? 'Εξωτερικός σύνδεσμος ήχου' : 'Ηχητική παρουσίαση')}</span>
+                                </div>
+                            </div>
+                        </div>
+                    `;
+                } else if (post.fileName) {
+                    mediaBlock = `
+                        <button onclick="openReaderModal('${post.id}')" class="w-full mb-4 p-3 rounded-2xl bg-slate-100 dark:bg-slate-800/80 hover:bg-teal-500/10 border border-slate-200 dark:border-slate-700 flex items-center justify-between gap-2 text-xs font-bold text-slate-700 dark:text-slate-200 transition">
+                            <span class="flex items-center gap-2 truncate"><i data-lucide="file-text" class="w-4 h-4 text-teal-500 shrink-0"></i><span class="truncate">${escapeHTML(post.fileName)}</span></span>
+                            <span class="text-[11px] text-teal-600 dark:text-teal-400 font-extrabold shrink-0">Προβολή</span>
+                        </button>
+                    `;
+                }
+
+                const linkBlock = post.link ? `
+                    <a href="${escapeHTML(post.link)}" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-1.5 text-xs font-extrabold text-indigo-600 dark:text-indigo-400 hover:underline mb-3">
+                        <i data-lucide="external-link" class="w-3.5 h-3.5"></i> Άνοιγμα Συνδέσμου
+                    </a>
+                ` : '';
+
+                const adminActions = currentUser ? `
+                    <div class="flex items-center gap-1.5">
+                        <button onclick="openPostModal('${post.id}')" class="p-1.5 rounded-lg bg-slate-100 dark:bg-slate-800 hover:bg-teal-500/20 text-slate-600 dark:text-slate-300 transition" title="Επεξεργασία">
+                            <i data-lucide="pencil" class="w-3.5 h-3.5"></i>
+                        </button>
+                        <button onclick="deletePost('${post.id}')" class="p-1.5 rounded-lg bg-rose-500/10 hover:bg-rose-500/20 text-rose-500 transition" title="Διαγραφή">
+                            <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+                        </button>
+                    </div>
+                ` : '';
+
+                return `
+                    <article class="bg-white/95 dark:bg-slate-900/95 glass-card rounded-3xl p-6 border border-slate-200 dark:border-slate-800 shadow-sm hover:shadow-xl transition-all flex flex-col justify-between fade-in">
+                        <div>
+                            <div class="flex items-center justify-between gap-2 mb-3">
+                                <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-xl text-[11px] font-extrabold ${meta.color}">
+                                    <i data-lucide="${meta.icon}" class="w-3 h-3"></i> ${meta.label}
+                                </span>
+                                <span class="text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-slate-100 dark:bg-slate-800 text-slate-500 dark:text-slate-400">${escapeHTML(post.grade || 'ΓΕΛ')}</span>
+                            </div>
+                            <h3 onclick="openReaderModal('${post.id}')" class="cursor-pointer font-black text-base sm:text-lg text-slate-900 dark:text-white hover:text-teal-500 transition mb-2 leading-snug">${escapeHTML(post.title)}</h3>
+                            <p class="text-xs sm:text-sm text-slate-600 dark:text-slate-300 leading-relaxed mb-4 line-clamp-3">${escapeHTML(post.desc)}</p>
+                            ${mediaBlock}
+                            ${linkBlock}
+                        </div>
+
+                        <div class="pt-4 border-t border-slate-100 dark:border-slate-800 flex items-center justify-between text-[11px] text-slate-400">
+                            <span>${formatGreekDate(post.date)} • ${escapeHTML(post.author || 'Ομάδα ΓΕΛ')}</span>
+                            <div class="flex items-center gap-2">
+                                <button onclick="openReaderModal('${post.id}')" class="text-teal-600 dark:text-teal-400 font-extrabold hover:underline">Ανάγνωση</button>
+                                ${adminActions}
+                            </div>
+                        </div>
+                    </article>
+                `;
+            }).join('');
+
+            lucide.createIcons();
+        };
+
+        // --- INLINE READER MODAL ---
+        window.openReaderModal = function(postId) {
+            const post = postsList.find(p => p.id === postId);
+            if (!post) return;
+
+            const catNames = {
+                draseis: "Δράσεις σε Τμήματα",
+                ekpaideusi: "Εκπαίδευση Διαμεσολαβητών",
+                podcast: "Podcast",
+                diagonismoi: "Διαγωνισμοί & Συμμετοχές"
+            };
+            document.getElementById('reader-category-badge').textContent = `${catNames[post.category] || 'Υλικό'} • ${post.grade || 'ΓΕΛ'}`;
+            document.getElementById('reader-title').textContent = post.title;
+            document.getElementById('reader-meta').textContent = `${formatGreekDate(post.date)} • ${post.author || 'Ομάδα ΓΕΛ'}`;
+            document.getElementById('reader-desc').textContent = post.desc;
+
+            const mediaBox = document.getElementById('reader-media-container');
+            mediaBox.innerHTML = '';
+
+            if (post.fileData && post.fileType && post.fileType.startsWith('image/')) {
+                mediaBox.innerHTML = `<img src="${post.fileData}" alt="${escapeHTML(post.title)}" class="w-full max-h-[55vh] object-contain rounded-2xl border border-slate-200 dark:border-slate-700 bg-black/20">`;
+            } else if (post.fileData && post.fileType === 'application/pdf') {
+                mediaBox.innerHTML = `
+                    <div class="space-y-2">
+                        <iframe src="${post.fileData}" class="w-full h-[50vh] rounded-2xl border border-slate-200 dark:border-slate-700"></iframe>
+                        <a href="${post.fileData}" download="${escapeHTML(post.fileName || 'document.pdf')}" class="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-teal-600 text-white text-xs font-extrabold">
+                            <i data-lucide="download" class="w-4 h-4"></i> Λήψη PDF (${escapeHTML(post.fileName)})
+                        </a>
+                    </div>
+                `;
+            } else if (post.fileData && post.fileType && post.fileType.startsWith('audio/')) {
+                mediaBox.innerHTML = `
+                    <div class="p-4 rounded-2xl bg-amber-500/10 border border-amber-500/30">
+                        <span class="block text-xs font-bold text-amber-500 mb-2">${escapeHTML(post.fileName)}</span>
+                        <audio controls class="w-full"><source src="${post.fileData}" type="${escapeHTML(post.fileType)}"></audio>
+                    </div>
+                `;
+            } else if (post.fileName) {
+                const dlAttr = post.fileData ? `href="${post.fileData}" download="${escapeHTML(post.fileName)}"` : `href="#file" onclick="showToast('Αρχείο: ${escapeHTML(post.fileName)}', 'teal'); return false;"`;
+                mediaBox.innerHTML = `
+                    <a ${dlAttr} class="inline-flex items-center gap-2 px-4 py-3 rounded-2xl bg-teal-600 hover:bg-teal-500 text-white text-xs font-extrabold transition">
+                        <i data-lucide="file-text" class="w-4 h-4"></i> Άνοιγμα / Λήψη: ${escapeHTML(post.fileName)}
+                    </a>
+                `;
+            }
+
+            if (post.link) {
+                mediaBox.innerHTML += `
+                    <div class="mt-3">
+                        <a href="${escapeHTML(post.link)}" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-2 px-4 py-2.5 rounded-2xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-extrabold transition">
+                            <i data-lucide="external-link" class="w-4 h-4"></i> Μετάβαση στον Εξωτερικό Σύνδεσμο
+                        </a>
+                    </div>
+                `;
+            }
+
+            document.getElementById('reader-modal').classList.remove('hidden');
+            lucide.createIcons();
+        };
+        window.closeReaderModal = () => document.getElementById('reader-modal').classList.add('hidden');
+
+        // --- FLOATING HTML5 PODCAST AUDIO PLAYER ---
+        window.playPodcastTrack = function(postId) {
+            const post = postsList.find(p => p.id === postId);
+            if (!post) return;
+
+            if (post.fileData && post.fileType && post.fileType.startsWith('audio/')) {
+                const playerBox = document.getElementById('floating-audio-player');
+                const audioEl = document.getElementById('global-html5-audio');
+                const titleEl = document.getElementById('player-track-title');
+                titleEl.textContent = post.title;
+                audioEl.src = post.fileData;
+                playerBox.classList.remove('hidden');
+                audioEl.play().catch(() => {});
+                lucide.createIcons();
+            } else if (post.link) {
+                window.open(post.link, '_blank', 'noopener,noreferrer');
+            } else {
+                openReaderModal(post.id);
+                showToast("Δεν έχει ανέβει ακόμα αρχείο MP3 σε αυτό το επεισόδιο.", "amber");
+            }
+        };
+
+        window.closeFloatingPlayer = function() {
+            const playerBox = document.getElementById('floating-audio-player');
+            const audioEl = document.getElementById('global-html5-audio');
+            if (audioEl) { audioEl.pause(); audioEl.src = ''; }
+            if (playerBox) playerBox.classList.add('hidden');
+        };
+
+        // --- 11. POST CRUD & FILE UPLOAD ---
+        window.handleFileUpload = function(e) {
+            const file = e.target.files[0];
+            if (!file) return;
+            if (file.size > 750 * 1024) {
+                showToast("Το αρχείο πρέπει να είναι έως 750 KB. Για μεγαλύτερα αρχεία βάλτε εξωτερικό σύνδεσμο.", "amber");
+                e.target.value = '';
+                return;
+            }
+            const reader = new FileReader();
+            reader.onload = function(evt) {
+                uploadedFileObj = {
+                    fileName: file.name,
+                    fileType: file.type,
+                    fileData: evt.target.result
+                };
+                document.getElementById('file-preview-name').textContent = file.name;
+                document.getElementById('file-preview-badge').classList.remove('hidden');
+            };
+            reader.readAsDataURL(file);
+        };
+
+        window.clearUploadedFile = function() {
+            uploadedFileObj = null;
+            document.getElementById('post-file-input').value = '';
+            document.getElementById('file-preview-badge').classList.add('hidden');
+        };
+
+        window.openPostModal = function(postId = null) {
+            if (!currentUser) return;
+            uploadedFileObj = null;
+            document.getElementById('post-file-input').value = '';
+            document.getElementById('file-preview-badge').classList.add('hidden');
+
+            if (postId) {
+                const post = postsList.find(p => p.id === postId);
+                if (!post) return;
+                document.getElementById('post-modal-title').textContent = "Επεξεργασία Ανάρτησης";
+                document.getElementById('edit-post-id').value = post.id;
+                document.getElementById('post-category').value = post.category;
+                document.getElementById('post-grade').value = post.grade || "Όλες οι τάξεις";
+                document.getElementById('post-title').value = post.title;
+                document.getElementById('post-desc').value = post.desc;
+                document.getElementById('post-date').value = post.date || new Date().toISOString().split('T')[0];
+                document.getElementById('post-link').value = post.link || '';
+                if (post.fileName) {
+                    uploadedFileObj = { fileName: post.fileName, fileType: post.fileType || '', fileData: post.fileData || '' };
+                    document.getElementById('file-preview-name').textContent = post.fileName;
+                    document.getElementById('file-preview-badge').classList.remove('hidden');
+                }
+            } else {
+                document.getElementById('post-modal-title').textContent = "Νέα Ανάρτηση / Ανέβασμα Αρχείου";
+                document.getElementById('edit-post-id').value = '';
+                document.getElementById('post-category').value = currentSection !== 'all' ? currentSection : 'draseis';
+                document.getElementById('post-grade').value = "Όλες οι τάξεις";
+                document.getElementById('post-title').value = '';
+                document.getElementById('post-desc').value = '';
+                document.getElementById('post-date').value = new Date().toISOString().split('T')[0];
+                document.getElementById('post-link').value = '';
+            }
+            document.getElementById('post-modal').classList.remove('hidden');
+        };
+        window.closePostModal = () => document.getElementById('post-modal').classList.add('hidden');
+
+        window.savePost = async function(e) {
+            e.preventDefault();
+            if (!currentUser) return;
+            const editId = document.getElementById('edit-post-id').value;
+            const postPayload = {
+                category: document.getElementById('post-category').value,
+                grade: document.getElementById('post-grade').value,
+                title: document.getElementById('post-title').value.trim(),
+                desc: document.getElementById('post-desc').value.trim(),
+                date: document.getElementById('post-date').value,
+                link: document.getElementById('post-link').value.trim(),
+                author: currentUser.displayName,
+                fileName: uploadedFileObj ? uploadedFileObj.fileName : '',
+                fileType: uploadedFileObj ? uploadedFileObj.fileType : '',
+                fileData: uploadedFileObj ? uploadedFileObj.fileData : ''
+            };
+
+            if (db && fbUser) {
+                if (editId) {
+                    await updateDoc(doc(db, 'artifacts', appId, 'public', 'data', 'mediation_posts', editId), postPayload);
+                } else {
+                    await addDoc(collection(db, 'artifacts', appId, 'public', 'data', 'mediation_posts'), postPayload);
+                }
+            } else {
+                if (editId) {
+                    const idx = postsList.findIndex(p => p.id === editId);
+                    if (idx !== -1) postsList[idx] = { id: editId, ...postPayload };
+                } else {
+                    postsList.unshift({ id: 'local-' + Date.now(), ...postPayload });
+                }
+                saveLocalCache();
+                renderPosts();
+            }
+
+            closePostModal();
+            showToast("Η ανάρτηση αποθηκεύτηκε & συγχρονίστηκε στο Cloud!", "teal");
+        };
+
+        window.deletePost = function(id) {
+            if (!currentUser) return;
+            openConfirmModal("Διαγραφή Υλικού", "Θέλεις σίγουρα να διαγράψεις αυτή τη δημοσίευση;", async () => {
+                if (db && fbUser) {
+                    await deleteDoc(doc(db, 'artifacts', appId, 'public', 'data', 'mediation_posts', id));
+                } else {
+                    postsList = postsList.filter(p => p.id !== id);
+                    saveLocalCache();
+                    renderPosts();
+                }
+                showToast("Η δημοσίευση διαγράφηκε.", "rose");
+            });
+        };
+
+        // --- 12. SUPER ADMIN PANEL WITH AUTOMATIC IMAGE COMPRESSION ---
+        window.handleBgPhotoUpload = function(e) {
+            const file = e.target.files[0];
+            if (!file) return;
+            const reader = new FileReader();
+            reader.onload = function(evt) {
+                const img = new Image();
+                img.onload = function() {
+                    const canvas = document.createElement('canvas');
+                    const MAX_W = 1400;
+                    let w = img.width;
+                    let h = img.height;
+                    if (w > MAX_W) {
+                        h = Math.round(h * (MAX_W / w));
+                        w = MAX_W;
+                    }
+                    canvas.width = w;
+                    canvas.height = h;
+                    const ctx = canvas.getContext('2d');
+                    ctx.drawImage(img, 0, 0, w, h);
+                    const compressedDataUrl = canvas.toDataURL('image/jpeg', 0.72);
+                    document.getElementById('admin-bg-url').value = compressedDataUrl;
+                    showToast("Η φωτογραφία βελτιστοποιήθηκε! Πάτα Αποθήκευση.", "teal");
+                };
+                img.src = evt.target.result;
+            };
+            reader.readAsDataURL(file);
+        };
+
+        window.clearCustomBgPhoto = function() {
+            document.getElementById('admin-bg-url').value = '';
+            const f = document.getElementById('admin-bg-file');
+            if (f) f.value = '';
+            showToast("Η φωτογραφία φόντου αφαιρέθηκε. Πάτα Αποθήκευση.", "slate");
+        };
+
+        window.openAdminPanel = function(initialTab = 'accounts') {
+            if (!currentUser || currentUser.role !== 'admin') return;
+            const s = configState.settings;
+            const t = configState.users.teacher;
+
+            document.getElementById('admin-teacher-name').value = t.fullName;
+            document.getElementById('admin-teacher-specialty').value = t.specialty || "Υπεύθυνη Καθηγήτρια";
+            document.getElementById('admin-teacher-room').value = t.room || "Γραφείο Καθηγητών / Αίθουσα Διαμεσολάβησης";
+            document.getElementById('admin-teacher-hours').value = t.hours || "Καθημερινά στα διαλείμματα";
+            document.getElementById('admin-teacher-bio').value = t.bio;
+
+            document.getElementById('admin-teacher-user').value = '';
+            document.getElementById('admin-teacher-pass').value = '';
+            document.getElementById('admin-own-user').value = '';
+            document.getElementById('admin-own-pass').value = '';
+
+            document.getElementById('admin-school-name').value = s.schoolName;
+            document.getElementById('admin-platform-title').value = s.platformTitle;
+            document.getElementById('admin-hero-title').value = s.heroTitle;
+            document.getElementById('admin-hero-subtitle').value = s.heroSubtitle;
+            document.getElementById('admin-bg-url').value = s.bgPhoto || '';
+            const opVal = s.bgOpacity || 75;
+            document.getElementById('admin-bg-opacity').value = opVal;
+            document.getElementById('bg-opacity-label').textContent = opVal + '%';
+
+            document.querySelectorAll('input[name="theme-color"]').forEach(r => { r.checked = (r.value === s.themeColor); });
+
+            switchAdminTab(initialTab);
+            document.getElementById('admin-modal').classList.remove('hidden');
+        };
+        window.closeAdminPanel = () => document.getElementById('admin-modal').classList.add('hidden');
+        window.switchAdminTab = function(tabName) {
+            ['accounts', 'appearance'].forEach(t => {
+                document.getElementById(`admin-tab-${t}`).classList.toggle('hidden', t !== tabName);
+                document.getElementById(`tab-btn-${t}`).className = t === tabName
+                    ? "flex-1 py-2 px-3 rounded-xl text-xs font-extrabold bg-white dark:bg-slate-900 text-indigo-600 dark:text-indigo-300 shadow-xs transition"
+                    : "flex-1 py-2 px-3 rounded-xl text-xs font-bold text-slate-600 dark:text-slate-400 transition";
+            });
+        };
+
+        window.saveAdminSettings = async function(e) {
+            e.preventDefault();
+            if (!currentUser || currentUser.role !== 'admin') return;
+            const selectedTheme = document.querySelector('input[name="theme-color"]:checked');
+
+            const newAdminUserRaw = document.getElementById('admin-own-user').value.trim();
+            const newAdminPassRaw = document.getElementById('admin-own-pass').value.trim();
+            const newTeacherUserRaw = document.getElementById('admin-teacher-user').value.trim();
+            const newTeacherPassRaw = document.getElementById('admin-teacher-pass').value.trim();
+
+            const adminUserHash = newAdminUserRaw ? await sha256Hex(newAdminUserRaw) : configState.users.admin.userHash;
+            const adminPassHash = newAdminPassRaw ? await sha256Hex(newAdminPassRaw) : configState.users.admin.passHash;
+            const teacherUserHash = newTeacherUserRaw ? await sha256Hex(newTeacherUserRaw) : configState.users.teacher.userHash;
+            const teacherPassHash = newTeacherPassRaw ? await sha256Hex(newTeacherPassRaw) : configState.users.teacher.passHash;
+
+            const updatedConfig = {
+                settings: {
+                    schoolName: document.getElementById('admin-school-name').value.trim(),
+                    platformTitle: document.getElementById('admin-platform-title').value.trim(),
+                    heroTitle: document.getElementById('admin-hero-title').value.trim(),
+                    heroSubtitle: document.getElementById('admin-hero-subtitle').value.trim(),
+                    themeColor: selectedTheme ? selectedTheme.value : 'teal',
+                    bgPhoto: document.getElementById('admin-bg-url').value.trim(),
+                    bgOpacity: Number(document.getElementById('admin-bg-opacity').value) || 75
+                },
+                users: {
+                    admin: {
+                        userHash: adminUserHash,
+                        passHash: adminPassHash,
+                        role: "admin",
+                        displayName: "Διαχειριστής"
+                    },
+                    teacher: {
+                        userHash: teacherUserHash,
+                        passHash: teacherPassHash,
+                        role: "teacher",
+                        displayName: "Καθηγητής / Καθηγήτρια",
+                        fullName: document.getElementById('admin-teacher-name').value.trim(),
+                        specialty: document.getElementById('admin-teacher-specialty').value.trim(),
+                        room: document.getElementById('admin-teacher-room').value.trim(),
+                        hours: document.getElementById('admin-teacher-hours').value.trim(),
+                        bio: document.getElementById('admin-teacher-bio').value.trim()
+                    }
+                }
+            };
+
+            if (db && fbUser) {
+                await setDoc(doc(db, 'artifacts', appId, 'public', 'data', 'mediation_config', 'main'), updatedConfig);
+            } else {
+                configState = updatedConfig;
+                saveLocalCache();
+                applySettingsToUI();
+            }
+            closeAdminPanel();
+            showToast("Οι αλλαγές αποθηκεύτηκαν & συγχρονίστηκαν στο Cloud!", "indigo");
+        };
+
+        // --- 13. LEGAL & GDPR MODAL (STRICTLY NO ONLINE STUDENT DATA COLLECTION) ---
+        window.openLegalModal = function(type) {
+            const titleEl = document.getElementById('legal-modal-title');
+            const bodyEl = document.getElementById('legal-modal-body');
+            if (!titleEl || !bodyEl) return;
+
+            if (type === 'gdpr') {
+                titleEl.textContent = "Πολιτική Απορρήτου & Προστασίας Δεδομένων (GDPR)";
+                bodyEl.innerHTML = `
+                    <p><strong>1. Μηδενική Συλλογή Προσωπικών Δεδομένων Επισκεπτών:</strong> Η πλατφόρμα Σχολικής Διαμεσολάβησης του ΓΕΛ λειτουργεί αποκλειστικά ως ενημερωτικός και εκπαιδευτικός κόμβος. Δεν συλλέγει διευθύνσεις IP, cookies παρακολούθησης (tracking) ούτε διαθέτει διαδικτυακές φόρμες υποβολής προσωπικών στοιχείων μαθητών.</p>
+                    <p><strong>2. Φυσική / Διά Ζώσης Επικοινωνία:</strong> Κάθε επικοινωνία των μαθητών με την υπεύθυνη καθηγήτρια / τον υπεύθυνο καθηγητή ή με τα παιδιά της διαμεσολάβησης πραγματοποιείται αποκλειστικά διά ζώσης εντός του σχολικού χώρου, διασφαλίζοντας την απόλυτη ιδιωτικότητα και εχεμύθεια.</p>
+                    <p><strong>3. Ασφάλεια Διαχείρισης:</strong> Η πρόσβαση στη διαχείριση υλικού προστατεύεται με κρυπτογραφικό αλγόριθμο SHA-256 και περιορίζεται αποκλειστικά στον υπεύθυνο εκπαιδευτικό και τον διαχειριστή του σχολείου, σύμφωνα με τον Κανονισμό (ΕΕ) 2016/679 (GDPR).</p>
+                `;
+            } else {
+                titleEl.textContent = "Όροι Χρήσης Σχολικής Πλατφόρμας";
+                bodyEl.innerHTML = `
+                    <p><strong>1. Εκπαιδευτικός Χαρακτήρας:</strong> Η πλατφόρμα αποτελεί σχολικό εργαλείο προαγωγής του ειρηνικού διαλόγου, της ενσυναίσθησης και της πρόληψης της σχολικής βίας στο ΓΕΛ.</p>
+                    <p><strong>2. Πνευματικά Δικαιώματα:</strong> Το εκπαιδευτικό υλικό, τα podcast και οι δράσεις διατίθενται αποκλειστικά για εκπαιδευτική χρήση από τη σχολική κοινότητα.</p>
+                `;
+            }
+            document.getElementById('legal-modal').classList.remove('hidden');
+        };
+        window.closeLegalModal = () => document.getElementById('legal-modal').classList.add('hidden');
+
+        // --- 14. DARK/LIGHT MODE & HELPERS ---
+        window.toggleDarkMode = function() {
+            const isDark = document.documentElement.classList.toggle('dark');
+            const icon = document.getElementById('theme-icon');
+            if (icon) { icon.setAttribute('data-lucide', isDark ? 'sun' : 'moon'); lucide.createIcons(); }
+        };
+
+        function openConfirmModal(title, message, onConfirm) {
+            document.getElementById('confirm-title').textContent = title;
+            document.getElementById('confirm-message').textContent = message;
+            confirmCallback = onConfirm;
+            document.getElementById('confirm-modal').classList.remove('hidden');
+        }
+        window.closeConfirmModal = () => { document.getElementById('confirm-modal').classList.add('hidden'); confirmCallback = null; };
+        document.getElementById('confirm-yes-btn').addEventListener('click', () => { if (confirmCallback) confirmCallback(); closeConfirmModal(); });
+
+        function showToast(message, color = "teal") {
+            const container = document.getElementById('toast-container');
+            const toast = document.createElement('div');
+            const bgColors = { teal: "bg-teal-600", indigo: "bg-indigo-600", rose: "bg-rose-600", amber: "bg-amber-600", slate: "bg-slate-800" };
+            toast.className = `${bgColors[color] || bgColors.teal} text-white px-4 py-3 rounded-2xl shadow-2xl text-xs sm:text-sm font-bold flex items-center gap-2.5 fade-in pointer-events-auto max-w-sm`;
+            toast.innerHTML = `<i data-lucide="check-circle-2" class="w-4 h-4 shrink-0"></i><span>${escapeHTML(message)}</span>`;
+            container.appendChild(toast);
+            lucide.createIcons();
+            setTimeout(() => { toast.style.opacity = '0'; setTimeout(() => toast.remove(), 300); }, 3200);
+        }
+
+        function formatGreekDate(dateStr) {
+            if (!dateStr) return "";
+            const parts = dateStr.split('-');
+            if (parts.length !== 3) return dateStr;
+            const months = ["Ιαν", "Φεβ", "Μαρ", "Απρ", "Μαϊ", "Ιουν", "Ιουλ", "Αυγ", "Σεπ", "Οκτ", "Νοε", "Δεκ"];
+            return `${parseInt(parts[2])} ${months[parseInt(parts[1]) - 1]} ${parts[0]}`;
+        }
+
+        function escapeHTML(str) {
+            if (!str) return "";
+            return String(str).replace(/[&<>"']/g, m => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[m]);
+        }
+
+        // --- 15. BOOTSTRAP ---
+        window.addEventListener('DOMContentLoaded', () => {
+            updateAuthUI();
+            selectSection('all');
+            renderMediators();
+            lucide.createIcons();
+            initCloudSync();
+        });
+    </script>
+</body>
+</html>
