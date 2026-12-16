@@ -891,7 +891,7 @@
     <script>
         // --- 1. FIREBASE REALTIME DATABASE ENDPOINT ---
         const FIREBASE_DB_URL = "https://diamesolavisi-c7799-default-rtdb.firebaseio.com";
-        const RTDB_ROOT_PATH = "/diamesolavisi_gel_live";
+        const RTDB_NODE = "/diamesolavisi_gel_state";
 
         // --- 2. WEB CRYPTO API SHA-256 HASHING ---
         async function sha256Hex(message) {
@@ -1013,8 +1013,9 @@
         let currentMedGrade = "all";
         let uploadedFileObj = null;
         let confirmCallback = null;
-        let rtdbEventSource = null;
+        let rtdbPollInterval = null;
         let isWritingToCloud = false;
+        let lastCloudHash = "";
 
         // Brute-Force Protection State
         let failedAttempts = 0;
@@ -1042,16 +1043,19 @@
             } catch (e) { /* Ignore parse error */ }
         }
 
-        // --- 4. FIREBASE REALTIME DATABASE REST & SSE LIVE SYNC ---
-        function getRtdbUrl(subPath = "") {
+        // --- 4. FIREBASE REALTIME DATABASE DIRECT REST & LIVE POLLING SYNC ---
+        function getRtdbUrl(path = RTDB_NODE) {
             const base = FIREBASE_DB_URL.replace(/\/+$/, "");
-            const cleanSub = subPath ? (subPath.startsWith("/") ? subPath : "/" + subPath) : "";
-            return `${base}${RTDB_ROOT_PATH}${cleanSub}.json`;
+            return `${base}${path}.json`;
         }
 
-        async function rtdbRequest(method, subPath = "", payload = null) {
-            const url = getRtdbUrl(subPath);
-            const options = { method, headers: { "Content-Type": "application/json" } };
+        async function rtdbFetch(method, path = RTDB_NODE, payload = null) {
+            const url = getRtdbUrl(path) + (method === "GET" ? `?t=${Date.now()}` : "");
+            const options = {
+                method,
+                headers: { "Content-Type": "application/json" },
+                cache: "no-store"
+            };
             if (payload !== null && payload !== undefined) {
                 options.body = JSON.stringify(payload);
             }
@@ -1064,8 +1068,12 @@
             return await res.json();
         }
 
-        function hydrateStateFromCloudData(cloudData) {
+        function applyCloudSnapshot(cloudData) {
             if (!cloudData || typeof cloudData !== 'object') return false;
+
+            const snapshotStr = JSON.stringify(cloudData);
+            if (snapshotStr === lastCloudHash) return true;
+            lastCloudHash = snapshotStr;
 
             if (cloudData.config) {
                 configState = {
@@ -1077,21 +1085,25 @@
                 };
             }
 
-            if (cloudData.mediators && typeof cloudData.mediators === 'object') {
+            if (Array.isArray(cloudData.mediators)) {
+                mediatorsList = cloudData.mediators;
+            } else if (cloudData.mediators && typeof cloudData.mediators === 'object') {
                 mediatorsList = Object.entries(cloudData.mediators).map(([id, item]) => ({
                     id,
                     ...(item || {})
                 }));
-                mediatorsList.sort((a, b) => (a.name || '').localeCompare(b.name || '', 'el'));
             }
+            mediatorsList.sort((a, b) => (a.name || '').localeCompare(b.name || '', 'el'));
 
-            if (cloudData.posts && typeof cloudData.posts === 'object') {
+            if (Array.isArray(cloudData.posts)) {
+                postsList = cloudData.posts;
+            } else if (cloudData.posts && typeof cloudData.posts === 'object') {
                 postsList = Object.entries(cloudData.posts).map(([id, item]) => ({
                     id,
                     ...(item || {})
                 }));
-                postsList.sort((a, b) => (b.date || '').localeCompare(a.date || ''));
             }
+            postsList.sort((a, b) => (b.date || '').localeCompare(a.date || ''));
 
             saveLocalCache();
             applySettingsToUI();
@@ -1100,118 +1112,59 @@
             return true;
         }
 
-        async function seedInitialCloudIfEmpty() {
-            const initialMediatorsMap = {};
-            DEFAULT_MEDIATORS.forEach(m => {
-                const { id, ...rest } = m;
-                initialMediatorsMap[id] = rest;
-            });
-
-            const initialPostsMap = {};
-            DEFAULT_POSTS.forEach(p => {
-                const { id, ...rest } = p;
-                initialPostsMap[id] = rest;
-            });
-
-            const seedPayload = {
-                config: DEFAULT_CONFIG,
-                mediators: initialMediatorsMap,
-                posts: initialPostsMap
+        async function pushCurrentStateToCloud() {
+            if (!FIREBASE_DB_URL) return false;
+            const fullPayload = {
+                updatedAt: Date.now(),
+                config: configState,
+                mediators: mediatorsList,
+                posts: postsList
             };
 
             isWritingToCloud = true;
             try {
-                await rtdbRequest("PUT", "", seedPayload);
-                hydrateStateFromCloudData(seedPayload);
-            } finally {
-                setTimeout(() => { isWritingToCloud = false; }, 250);
-            }
-        }
-
-        async function syncFullStateToCloud() {
-            if (!FIREBASE_DB_URL) return false;
-            const mediatorsMap = {};
-            mediatorsList.forEach(m => {
-                const key = m.id || ('med-' + Math.random().toString(36).slice(2, 9));
-                const { id, ...rest } = m;
-                mediatorsMap[key] = rest;
-            });
-
-            const postsMap = {};
-            postsList.forEach(p => {
-                const key = p.id || ('post-' + Math.random().toString(36).slice(2, 9));
-                const { id, ...rest } = p;
-                postsMap[key] = rest;
-            });
-
-            isWritingToCloud = true;
-            try {
-                await rtdbRequest("PUT", "", {
-                    config: configState,
-                    mediators: mediatorsMap,
-                    posts: postsMap
-                });
+                await rtdbFetch("PUT", RTDB_NODE, fullPayload);
+                lastCloudHash = JSON.stringify(fullPayload);
                 setSyncBadge("live", "Live Sync Ενεργό");
                 return true;
             } catch (err) {
-                console.error("RTDB sync error:", err);
-                setSyncBadge("offline", "Πρόβλημα Συγχρονισμού");
+                console.error("RTDB write error:", err);
+                if (err && err.status === 401) {
+                    setSyncBadge("offline", "Κλειδωμένα Rules (401)");
+                    showToast("Σφάλμα 401: Ενεργοποίησε το .write: true στα Rules του Firebase.", "amber");
+                } else {
+                    setSyncBadge("offline", "Σφάλμα Συγχρονισμού");
+                }
                 return false;
             } finally {
-                setTimeout(() => { isWritingToCloud = false; }, 250);
+                isWritingToCloud = false;
             }
         }
 
-        function startRtdbLiveStream() {
-            if (typeof EventSource === 'undefined') return;
-            if (rtdbEventSource) {
-                rtdbEventSource.close();
-                rtdbEventSource = null;
-            }
-
+        async function pullLatestFromCloud() {
+            if (!FIREBASE_DB_URL || isWritingToCloud) return;
             try {
-                const sseUrl = `${FIREBASE_DB_URL.replace(/\/+$/, "")}${RTDB_ROOT_PATH}.json`;
-                const es = new EventSource(sseUrl);
-                rtdbEventSource = es;
-
-                es.addEventListener('put', async (event) => {
-                    if (isWritingToCloud) return;
-                    try {
-                        const parsed = JSON.parse(event.data);
-                        if (parsed && parsed.path === "/" && parsed.data === null) {
-                            await seedInitialCloudIfEmpty();
-                            return;
-                        }
-                        // Fetch fresh snapshot so nested updates stay consistent
-                        const fresh = await rtdbRequest("GET", "");
-                        if (fresh) {
-                            hydrateStateFromCloudData(fresh);
-                            setSyncBadge("live", "Live Sync Ενεργό");
-                        }
-                    } catch (e) {
-                        console.warn("SSE put handler note:", e);
-                    }
-                });
-
-                es.addEventListener('patch', async () => {
-                    if (isWritingToCloud) return;
-                    try {
-                        const fresh = await rtdbRequest("GET", "");
-                        if (fresh) {
-                            hydrateStateFromCloudData(fresh);
-                            setSyncBadge("live", "Live Sync Ενεργό");
-                        }
-                    } catch (e) {
-                        console.warn("SSE patch handler note:", e);
-                    }
-                });
-
-                es.onerror = () => {
-                    // EventSource automatically reconnects; keep UI calm
-                };
+                const data = await rtdbFetch("GET", RTDB_NODE);
+                if (data && typeof data === 'object' && (data.config || data.mediators || data.posts)) {
+                    applyCloudSnapshot(data);
+                    setSyncBadge("live", "Live Sync Ενεργό");
+                }
             } catch (e) {
-                console.warn("EventSource unavailable:", e);
+                if (e && e.status === 401) {
+                    setSyncBadge("offline", "Κλειδωμένα Rules (401)");
+                }
             }
+        }
+
+        function startLivePolling() {
+            if (rtdbPollInterval) clearInterval(rtdbPollInterval);
+            rtdbPollInterval = setInterval(() => {
+                if (!document.hidden) pullLatestFromCloud();
+            }, 4000);
+
+            document.addEventListener("visibilitychange", () => {
+                if (!document.hidden) pullLatestFromCloud();
+            });
         }
 
         async function initCloudSync() {
@@ -1226,24 +1179,22 @@
             }
 
             try {
-                const existing = await rtdbRequest("GET", "");
-                if (existing && typeof existing === 'object' && (existing.config || existing.mediators || existing.posts)) {
-                    hydrateStateFromCloudData(existing);
-                    setSyncBadge("live", "Live Sync Ενεργό");
-                } else {
-                    try {
-                        await seedInitialCloudIfEmpty();
-                        setSyncBadge("live", "Live Sync Ενεργό");
-                    } catch (seedErr) {
-                        if (seedErr && seedErr.status === 401) {
-                            setSyncBadge("offline", "Μόνο Ανάγνωση (401 Rules)");
-                            showToast("Η βάση Firebase απαιτεί δικαίωμα εγγραφής (.write) στα Rules.", "amber");
-                        } else {
-                            throw seedErr;
-                        }
+                let existing = await rtdbFetch("GET", RTDB_NODE);
+                // Migration check from previous node if present
+                if (!existing) {
+                    const legacy = await rtdbFetch("GET", "/diamesolavisi_gel_live").catch(() => null);
+                    if (legacy && typeof legacy === 'object') {
+                        existing = legacy;
                     }
                 }
-                startRtdbLiveStream();
+
+                if (existing && typeof existing === 'object' && (existing.config || existing.mediators || existing.posts)) {
+                    applyCloudSnapshot(existing);
+                    setSyncBadge("live", "Live Sync Ενεργό");
+                } else {
+                    await pushCurrentStateToCloud();
+                }
+                startLivePolling();
             } catch (e) {
                 if (e && e.status === 401) {
                     setSyncBadge("offline", "Κλειδωμένα Rules (401)");
@@ -1658,20 +1609,9 @@
             saveLocalCache();
             renderMediators();
 
-            if (FIREBASE_DB_URL) {
-                isWritingToCloud = true;
-                try {
-                    await rtdbRequest("PUT", `/mediators/${targetId}`, payload);
-                    setSyncBadge("live", "Live Sync Ενεργό");
-                } catch (err) {
-                    console.error("Mediator save error:", err);
-                } finally {
-                    setTimeout(() => { isWritingToCloud = false; }, 250);
-                }
-            }
-
+            const ok = await pushCurrentStateToCloud();
             closeMediatorModal();
-            showToast("Η λίστα των παιδιών διαμεσολάβησης ενημερώθηκε!", "teal");
+            if (ok) showToast("Η λίστα των παιδιών διαμεσολάβησης συγχρονίστηκε στο Cloud!", "teal");
         };
 
         window.deleteMediatorStudent = function(id) {
@@ -1681,19 +1621,8 @@
                 saveLocalCache();
                 renderMediators();
 
-                if (FIREBASE_DB_URL) {
-                    isWritingToCloud = true;
-                    try {
-                        await rtdbRequest("DELETE", `/mediators/${id}`);
-                        setSyncBadge("live", "Live Sync Ενεργό");
-                    } catch (err) {
-                        console.error("Mediator delete error:", err);
-                    } finally {
-                        setTimeout(() => { isWritingToCloud = false; }, 250);
-                    }
-                }
-
-                showToast("Το όνομα αφαιρέθηκε.", "rose");
+                const ok = await pushCurrentStateToCloud();
+                if (ok) showToast("Το όνομα αφαιρέθηκε & συγχρονίστηκε.", "rose");
             });
         };
 
@@ -2020,20 +1949,9 @@
             saveLocalCache();
             renderPosts();
 
-            if (FIREBASE_DB_URL) {
-                isWritingToCloud = true;
-                try {
-                    await rtdbRequest("PUT", `/posts/${targetId}`, postPayload);
-                    setSyncBadge("live", "Live Sync Ενεργό");
-                } catch (err) {
-                    console.error("Post save error:", err);
-                } finally {
-                    setTimeout(() => { isWritingToCloud = false; }, 250);
-                }
-            }
-
+            const ok = await pushCurrentStateToCloud();
             closePostModal();
-            showToast("Η ανάρτηση αποθηκεύτηκε & συγχρονίστηκε στο Cloud!", "teal");
+            if (ok) showToast("Η ανάρτηση αποθηκεύτηκε & συγχρονίστηκε στο Cloud!", "teal");
         };
 
         window.deletePost = function(id) {
@@ -2043,19 +1961,8 @@
                 saveLocalCache();
                 renderPosts();
 
-                if (FIREBASE_DB_URL) {
-                    isWritingToCloud = true;
-                    try {
-                        await rtdbRequest("DELETE", `/posts/${id}`);
-                        setSyncBadge("live", "Live Sync Ενεργό");
-                    } catch (err) {
-                        console.error("Post delete error:", err);
-                    } finally {
-                        setTimeout(() => { isWritingToCloud = false; }, 250);
-                    }
-                }
-
-                showToast("Η δημοσίευση διαγράφηκε.", "rose");
+                const ok = await pushCurrentStateToCloud();
+                if (ok) showToast("Η δημοσίευση διαγράφηκε & συγχρονίστηκε.", "rose");
             });
         };
 
@@ -2185,20 +2092,9 @@
             saveLocalCache();
             applySettingsToUI();
 
-            if (FIREBASE_DB_URL) {
-                isWritingToCloud = true;
-                try {
-                    await rtdbRequest("PUT", "/config", updatedConfig);
-                    setSyncBadge("live", "Live Sync Ενεργό");
-                } catch (err) {
-                    console.error("Config save error:", err);
-                } finally {
-                    setTimeout(() => { isWritingToCloud = false; }, 250);
-                }
-            }
-
+            const ok = await pushCurrentStateToCloud();
             closeAdminPanel();
-            showToast("Οι αλλαγές αποθηκεύτηκαν & συγχρονίστηκαν στο Cloud!", "indigo");
+            if (ok) showToast("Οι αλλαγές αποθηκεύτηκαν & συγχρονίστηκαν στο Cloud!", "indigo");
         };
 
         // --- 13. LEGAL & GDPR MODAL (STRICTLY NO ONLINE STUDENT DATA COLLECTION) ---
